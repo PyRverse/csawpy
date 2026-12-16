@@ -51,7 +51,7 @@ def compare(seed, ref):
         rows.append(
             dict(
                 seed=seed,
-                case="mixed" if truth.any() else "null",
+                case="mixed" if truth.any() else "all_null",
                 gap=gap,
                 regions=len(result),
                 positives=truth.sum(),

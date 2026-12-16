@@ -23,7 +23,8 @@ python reference/simulation/compare.py "$work" "$work/results.csv"
 ```
 
 Compare the output with [the archived runs](results.csv). The comparison
-exits 1 for a failed gate or rejected run. Use
+exits 1 for a failed gate or rejected run. Null runs carry the case label
+`all_null` because pandas reads a bare `null` as missing. Use
 `python -m pytest -q tests/test_simulation.py` for the small CI check.
 
 ## Observations with csaw 1.46.0, edgeR 4.10.7 and limma 3.68.4
