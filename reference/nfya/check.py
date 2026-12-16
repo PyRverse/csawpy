@@ -24,6 +24,11 @@ def fragment(pos, cigar, reverse):
     return left, left + 110
 
 
+def clip(start, end):
+    # csaw windowCounts truncates extended fragments at chromosome ends.
+    return max(start, 0), min(end, LENGTH)
+
+
 def read_fragments(bam):
     header = subprocess.check_output(["samtools", "view", "-H", bam], text=True)
     if f"@SQ\tSN:chr19\tLN:{LENGTH}" not in header.splitlines():
@@ -35,9 +40,7 @@ def read_fragments(bam):
             _, flag, chrom, pos, _, cigar, _ = line.split("\t", 6)
             if chrom != "chr19" or int(flag) & 1:
                 raise ValueError("Expected single-end chr19 alignments")
-            start, end = fragment(int(pos), cigar, int(flag) & 16)
-            if 0 <= start < end <= LENGTH:
-                rows.append((chrom, start, end))
+            rows.append((chrom, *clip(*fragment(int(pos), cigar, int(flag) & 16))))
     if proc.returncode:
         raise subprocess.CalledProcessError(proc.returncode, command)
     return pd.DataFrame(rows, columns=["chrom", "start", "end"])
@@ -49,6 +52,11 @@ def prepare(root):
         110,
     ):
         raise ValueError("Incorrect coordinate conversion")
+    if clip(-80, 30) != (0, 30) or clip(LENGTH - 30, LENGTH + 80) != (
+        LENGTH - 30,
+        LENGTH,
+    ):
+        raise ValueError("Incorrect clipping at chromosome ends")
     manifest = Path(__file__).with_name("sha256.txt").read_text().splitlines()
     for line in manifest:
         digest, name = line.split()
