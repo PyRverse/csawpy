@@ -9,7 +9,7 @@
 | NB dispersion | Supplied scalar/vector, or unweighted common Cox–Reid estimate on all eligible features |
 | GLM | Full-rank numeric design with positive residual df, one numeric contrast |
 | QL tests | Legacy, nonrobust, untrended, no coefficient shrinkage; Poisson bound |
-| Region merging | Positional single-linkage, no strand or maximum-width split |
+| Region merging | Adjacent gaps in chromosome, start and end order, no strand or maximum-width split |
 | Region tests | Unweighted Simes then BH; no direction/representative-test summaries |
 | Current edgeR v4 default QL | Deferred; never silently substituted |
 | Robust moderation, tagwise/trended dispersion, weights | Deferred |

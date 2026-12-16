@@ -23,3 +23,26 @@ including decisions at FDR 0.05. Passing these fixtures establishes bounded
 numerical agreement, not general biological validity. Broad null/power studies,
 real ChIP-seq datasets, donor/design robustness, and independent scientific
 review remain needed before a stable research release.
+
+## Coordinate and membership check
+
+Run `Rscript --vanilla reference/boundary/generate.R` and
+`python -m pytest -q tests/test_region_boundaries.py`. The fixture uses
+GenomicRanges counts and csaw 1.46.0 membership and regional tests.
+BED [9,10) maps to closed [10,10] in R. It overlaps [0,10) by one base
+and only touches [10,20). Moving it one base right reverses both counts.
+A 25-base chromosome with width and spacing ten gives two full windows.
+
+In chromosome, start and end order, compare each start to the immediately
+preceding end. At tolerance two, [0,10), [3,5), [10,20) produce IDs 1,1,2.
+The earlier running-maximum rule grouped all three and produced three
+regions across the fixture instead of four. The new rule keeps the full
+span of each region, even when nested windows make separate regions
+overlap. A gap of exactly two joins [10,20) and [22,27). A gap of three
+starts a new region. Duplicates retain distinct test IDs.
+
+Chromosome order follows first appearance. Restore IDs to input order and
+align combined tests by region ID because Python emits those rows in first
+appearance order. All eight counts, region IDs and bounds must match exactly.
+Compare Simes probabilities and BH at absolute tolerance 1e-14, including
+two calls at adjusted p < 0.05. Maximum-width splitting remains unsupported.
