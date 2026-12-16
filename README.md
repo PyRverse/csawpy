@@ -98,3 +98,20 @@ only for regenerating reference outputs, not for ordinary testing or use.
 GNU GPL-3.0-or-later. Original method authors are credited in [NOTICE](NOTICE)
 and [provenance](docs/provenance.md). PyRverse is independent of Bioconductor and
 the original package maintainers.
+
+## Test an installed build
+
+Start in a clean Git checkout with the development dependencies installed and
+an empty `dist/`. Run `python -m build` and `bash scripts/check_distributions.sh`.
+On Python 3.11, repeat with
+`bash scripts/check_distributions.sh numpy==1.26.0 scipy==1.11.0 pandas==2.1.0`.
+
+Each archive is installed into a fresh temporary environment outside the
+checkout. The check verifies the installed version, import location and
+quickstart region counts, coordinates and FDR decisions.
+CI keeps installation logs in the `installed-<version>` artifacts.
+
+Stage intended new files before running the archive check. It compares
+the source distribution with the Git file list and the wheel with package
+files, license texts and metadata. Review tracked inputs for redistribution
+rights and sensitive data. Automated path checks cannot establish either.
