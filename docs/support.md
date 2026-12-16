@@ -3,7 +3,7 @@
 | Operation | Status and boundary |
 | --- | --- |
 | Count fragment/window overlaps | Implemented, integer counts; BED half-open intervals; GenomicRanges reference checked |
-| Generate sliding windows | Implemented; complete windows only, no trailing short window |
+| Generate sliding windows | Implemented; complete windows only, no trailing short window (csaw windowCounts keeps truncated ones) |
 | TMM normalization | Weighted TMM, edgeR reference checked; estimate from background bins |
 | Abundance filtering | Simple CPM/sample-count rule; not csaw filterWindowsGlobal |
 | NB dispersion | Supplied scalar/vector, or unweighted common Cox–Reid estimate on all eligible features |

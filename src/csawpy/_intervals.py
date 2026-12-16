@@ -100,11 +100,16 @@ class WindowClusters:
 
 
 def merge_windows(windows: pd.DataFrame, tol: int = 100) -> WindowClusters:
-    """Single-linkage merge by genomic distance, independent of test p-values.
+    """Merge windows by adjacent gaps, independent of test p-values.
+
+    Within each chromosome, windows are sorted by start then end. A window joins
+    the current region when its start minus the end of the preceding sorted
+    window is at most ``tol``, as in csaw::mergeWindows. This is not single
+    linkage: a nested window can start a new gap inside the current span, so
+    reported regions may overlap. Region bounds span all member windows.
 
     IDs are one-based and aligned to the original input order. Negative tolerance
-    requires overlap. Gaps use adjacent windows in start, end order.
-    A nested window can start a new gap inside the current span. Chromosomes retain their order of first appearance.
+    requires overlap. Chromosomes retain their order of first appearance.
     """
     w = _intervals(windows)
     if isinstance(tol, bool) or not np.isfinite(tol) or int(tol) != tol:

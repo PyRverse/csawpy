@@ -43,3 +43,12 @@ def test_nested_windows_and_gap_ties():
 def test_last_partial_window_is_omitted():
     windows = cs.sliding_windows({"chrA": 25, "chrB": 9}, width=10, spacing=10)
     assert windows.values.tolist() == [["chrA", 0, 10], ["chrA", 10, 20]]
+
+
+def test_random_membership_matches_csaw():
+    fixture = json.loads((ROOT / "random.json").read_text())
+    for case in fixture["cases"]:
+        windows = pd.DataFrame(case["windows"])
+        clusters = cs.merge_windows(windows, tol=case["tol"])
+        np.testing.assert_array_equal(clusters.ids, case["ids"])
+        pd.testing.assert_frame_equal(clusters.regions, pd.DataFrame(case["regions"]))

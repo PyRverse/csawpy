@@ -33,6 +33,15 @@ BED [9,10) maps to closed [10,10] in R. It overlaps [0,10) by one base
 and only touches [10,20). Moving it one base right reverses both counts.
 A 25-base chromosome with width and spacing ten gives two full windows.
 
+The trailing-window check is Python only. It records an intended difference
+from csaw. `csaw::windowCounts` 1.46.0 keeps truncated windows at the end of
+a chromosome. With width 150 and spacing 50 on a 1,000-base chromosome it
+reports 20 windows and ends with 901-1000 and 951-1000 in R coordinates.
+csawpy reports 18 and omits windows that would extend past the end, so
+every window has the same width and the same chance to collect fragments.
+For a parity comparison, drop R windows narrower than the requested width
+and set `filter=0` so csaw keeps windows with low counts.
+
 In chromosome, start and end order, compare each start to the immediately
 preceding end. At tolerance two, [0,10), [3,5), [10,20) produce IDs 1,1,2.
 The earlier running-maximum rule grouped all three and produced three
@@ -46,3 +55,8 @@ align combined tests by region ID because Python emits those rows in first
 appearance order. All eight counts, region IDs and bounds must match exactly.
 Compare Simes probabilities and BH at absolute tolerance 1e-14, including
 two calls at adjusted p < 0.05. Maximum-width splitting remains unsupported.
+
+`Rscript --vanilla reference/boundary/random.R` writes 150 seeded cases with
+1 to 14 windows on up to four chromosomes in unsorted order, tolerances from
+-8 to 7, duplicates and nested windows. The test requires the csaw IDs and
+region bounds and order exactly. The earlier running-maximum rule fails it.
