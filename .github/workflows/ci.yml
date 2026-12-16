@@ -21,7 +21,6 @@ jobs:
       - run: python -m ruff check .
       - run: python -m ruff format --check .
       - run: python examples/quickstart.py
-      - run: python reference/compare.py
       - run: python -m build
       - name: Test both installed archives
         shell: bash
@@ -40,6 +39,8 @@ jobs:
             ${{ runner.temp }}/install.log
             ${{ runner.temp }}/minimum.log
           if-no-files-found: warn
+      # compare.py rewrites tracked reports, so it runs after the archive checks.
+      - run: python reference/compare.py
       - uses: actions/upload-artifact@v7
         with:
           name: validation-${{ matrix.python }}

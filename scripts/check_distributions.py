@@ -11,7 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check_files(files, expected):
+def index_bytes(path, root=ROOT):
+    """Return the staged Git content, ignoring later edits in the working tree."""
+    return subprocess.check_output(["git", "show", f":{path}"], cwd=root)
+
+
+def local_paths():
+    # A root directory such as HOME=/ would match every file, so skip it.
+    paths = (ROOT, Path.home())
+    return [bytes(path) for path in paths if path != Path(path.anchor)]
+
+
+def check_files(files, expected, read=index_bytes):
     if files.keys() != expected.keys():
         raise ValueError(
             f"Missing: {expected.keys() - files.keys()}, "
@@ -19,12 +30,10 @@ def check_files(files, expected):
         )
     for name, content in files.items():
         source = expected[name]
-        if source and content != (ROOT / source).read_bytes():
-            raise ValueError(f"Content differs from checkout in {name}")
-        if (
-            bytes(ROOT) in content
-            or bytes(Path.home()) in content
-            or re.search(rb"(?:/(?:home|Users)/|[A-Za-z]:\\Users\\)[^/\\\s]+", content)
+        if source and content != read(source):
+            raise ValueError(f"Content differs from the Git index in {name}")
+        if any(path in content for path in local_paths()) or re.search(
+            rb"(?:/(?:home|Users)/|[A-Za-z]:\\Users\\)[^/\\\s]+", content
         ):
             raise ValueError(f"Machine-specific path in {name}")
 

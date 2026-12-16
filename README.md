@@ -113,5 +113,7 @@ CI keeps installation logs in the `installed-<version>` artifacts.
 
 Stage intended new files before running the archive check. It compares
 the source distribution with the Git file list and the wheel with package
-files, license texts and metadata. Review tracked inputs for redistribution
-rights and sensitive data. Automated path checks cannot establish either.
+files, license texts and metadata. Contents must match the Git index, so
+build before `python reference/compare.py` rewrites the tracked reports.
+Review tracked inputs for redistribution rights and sensitive data.
+Automated path checks cannot establish either.
