@@ -33,14 +33,29 @@ BED [9,10) maps to closed [10,10] in R. It overlaps [0,10) by one base
 and only touches [10,20). Moving it one base right reverses both counts.
 A 25-base chromosome with width and spacing ten gives two full windows.
 
-The trailing-window check is Python only. It records an intended difference
-from csaw. `csaw::windowCounts` 1.46.0 keeps truncated windows at the end of
-a chromosome. With width 150 and spacing 50 on a 1,000-base chromosome it
+`csaw::windowCounts` 1.46.0 keeps truncated windows at the end of a
+chromosome. With width 150 and spacing 50 on a 1,000-base chromosome it
 reports 20 windows and ends with 901-1000 and 951-1000 in R coordinates.
 csawpy reports 18 and omits windows that would extend past the end, so
 every window has the same width and the same chance to collect fragments.
 For a parity comparison, drop R windows narrower than the requested width
 and set `filter=0` so csaw keeps windows with low counts.
+
+`Rscript --vanilla reference/boundary/partial.R` writes this intended
+difference to `reference/boundary/partial.json`. It builds two temporary
+single-end BAMs on chromosomes of 1,000, 260 and 100 bases and runs
+`windowCounts(width=150, spacing=50, ext=110, shift=0, filter=0, bin=FALSE)`
+with `readParam(pe="none", minq=NA, dedup=FALSE)`. Reads cover both strands,
+a deletion, a skipped region, a soft clip and clipping at both chromosome
+ends. GenomicRanges counts of the extended fragments must equal the csaw
+counts before the file is written. Two runs produce identical bytes.
+
+`tests/test_region_boundaries.py` rebuilds the fragments from the reads,
+counts csawpy windows and compares them by `chrom:start-end` ID. It requires
+the R windows missing from csawpy to be exactly the seven narrower than 150
+bases, which hold 19 of the R counts, including both windows of the 100-base
+chromosome. Every remaining window must match both count sets exactly.
+A width of 149 produces windows R never reported and fails.
 
 In chromosome, start and end order, compare each start to the immediately
 preceding end. At tolerance two, [0,10), [3,5), [10,20) produce IDs 1,1,2.
