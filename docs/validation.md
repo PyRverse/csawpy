@@ -20,9 +20,11 @@ test statistics are compared. No universal numerical tolerance is asserted.
 
 `python reference/compare.py` refreshes the measured JSON and Markdown report,
 including decisions at FDR 0.05. Passing these fixtures establishes bounded
-numerical agreement, not general biological validity. Broad null/power studies,
-real ChIP-seq datasets, donor/design robustness, and independent scientific
-review remain needed before a stable research release.
+numerical agreement, not general biological validity. The correlated-window
+simulation and the one-chromosome NF-YA benchmark below extend this evidence.
+Genome-wide data, donor and design robustness and independent scientific
+review remain needed before a stable research release. Release evidence is
+in [release-0.1.0rc1.md](release-0.1.0rc1.md).
 
 ## Coordinate and membership check
 

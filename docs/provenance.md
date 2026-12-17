@@ -29,6 +29,19 @@ References:
   differential expression in microarray experiments.
   https://doi.org/10.2202/1544-6115.1027
 
-All reference datasets are synthetic, generated with seed 20261022. Runtime
+The core reference fixtures are synthetic, generated with seed 20261022. Runtime
 versions and settings are recorded in `reference/provenance.json`; file hashes
-are in `reference/manifest.json`. No patient data or private paths are committed.
+are in `reference/manifest.json`. The boundary fixtures (`reference/boundary/`)
+and the correlated-window simulation (`reference/simulation/`) are also
+synthetic and state the R and package versions they used.
+
+The NF-YA benchmark uses public mouse ChIP-seq from GEO
+[GSE25532](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25532), as
+prepared by Aaron Lun in chipseqDBData 1.28.0 (CC BY 4.0 package terms). The
+BAM files and per-window derived data are not redistributed. Only input hashes
+(`reference/nfya/sha256.txt`) and summary metrics (`reports/nfya/`) are
+committed. Credit the data producers and the chipseqDBData author when using
+these results. No patient data or private paths are committed.
+
+The distribution scripts and their tests are adapted from PyRverse/saturna
+(GPL-3.0-or-later), as noted in each file.

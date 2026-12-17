@@ -1,5 +1,9 @@
 # Supported surface
 
+Release 0.1.0rc1 covers prepared fragments and windows, weighted TMM, legacy
+nonrobust untrended edgeR QL tests and unweighted Simes/BH region tests. The
+evidence is reviewed in [release-0.1.0rc1.md](release-0.1.0rc1.md).
+
 | Operation | Status and boundary |
 | --- | --- |
 | Count fragment/window overlaps | Implemented, integer counts; BED half-open intervals; GenomicRanges reference checked |
@@ -27,6 +31,22 @@ systematic subset. Default R csaw workflows often use more elaborate filtering,
 normalization, dispersion, and robust QL options. A result under this explicitly
 supported model is not a claim of equivalence to every csaw workflow.
 
+## Outside the release scope
+
+These are not part of 0.1.0rc1 and are not claimed to match csaw or edgeR:
+
+- BAM or SAM reading, read extension, duplicate and MAPQ filtering, and
+  paired-end mate reconstruction. `reference/nfya/check.py` is optional
+  benchmark tooling that calls samtools, not package API.
+- Truncated windows at chromosome ends, which csaw windowCounts keeps.
+- csaw `filterWindowsGlobal`, `filterWindowsLocal` and other background filters.
+- The edgeR v4 default QL method, robust or abundance-trended moderation,
+  trended or tagwise dispersion, observation weights and coefficient shrinkage.
+- Multi-degree-of-freedom tests and more than one contrast per call.
+- Strand-aware merging, maximum-width splitting, weighted regional tests and
+  direction or representative-window summaries.
+- Annotation, plotting, blacklists and genome-wide workflows.
+
 ## Known limitations
 
 ### NF-YA chr19 window statistics
@@ -46,3 +66,17 @@ weakly tested. The budgets and the failing report are kept.
 
 Maintainer scope decision, 2026-12-17: this is a documented limitation, with
 no runtime change.
+
+### Trailing partial windows
+
+`sliding_windows` omits windows that would extend past a chromosome end, while
+csaw keeps them truncated. `reference/boundary/partial.json` tests this
+difference: after dropping exactly the R windows narrower than the requested
+width, the remaining counts match csaw and GenomicRanges exactly.
+
+### Simulation error control
+
+In the correlated-window simulation (`reference/simulation/README.md`), 2 of
+20 all-null runs had regional calls at each merge gap. The mean regional FDP
+was 0.100 ± 0.069 (Monte Carlo SE). Python and R agreed exactly, but with this
+uncertainty the study does not establish regional error control.
