@@ -100,6 +100,7 @@ Diagnostic, not a protocol criterion: with R's dispersion and TMM factors
 supplied, every window statistic agrees within 1.45e-5 relative. The
 failures follow from the dispersion optimizer tolerance, which the frozen
 budgets allow but do not propagate. No runtime change was made.
+See [Known limitations](support.md#known-limitations).
 
 The negative control keeps R's window p-values and merges with an
 off-by-one rule, gap < 100 bp. It splits two R regions holding 19 windows

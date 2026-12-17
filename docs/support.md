@@ -26,3 +26,23 @@ The common-dispersion optimizer uses all rows with at least five counts, with no
 systematic subset. Default R csaw workflows often use more elaborate filtering,
 normalization, dispersion, and robust QL options. A result under this explicitly
 supported model is not a claim of equivalence to every csaw workflow.
+
+## Known limitations
+
+### NF-YA chr19 window statistics
+
+The NF-YA chromosome 19 benchmark (`docs/nfya-protocol.md`, archived in
+`reports/nfya/`) fails two frozen window budgets of 2e-7 + 2e-5 relative.
+Window deviance fails for 19 windows, at most 2.27e-5 relative, and window
+BH fails for one window, 2.45e-5 relative. The common dispersion is
+0.0511933 in R and 0.0511947 in Python. That is 2.7e-5 relative, within its
+own 1e-6 + 1e-4 budget. With R's dispersion and TMM factors supplied, all
+window statistics agree within 1.45e-5 relative.
+
+Counts, region membership, TMM factors, Simes/BH and decisions agree. Neither
+language calls any window or region at adjusted p < 0.05. The closest margins
+are 0.0127 for windows and 0.0669 for regions, so decision parity is only
+weakly tested. The budgets and the failing report are kept.
+
+Maintainer scope decision, 2026-12-17: this is a documented limitation, with
+no runtime change.

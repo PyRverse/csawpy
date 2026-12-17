@@ -53,3 +53,5 @@ Overall: FAIL
 | aggregation_regions | 567 | 0 | 0 | none | pass |
 
 Negative control: R window p-values with an off-by-one merge rule (gap < 100 bp), so a gap of exactly 100 bp starts a new region. 2 R regions holding 19 windows were split, giving 569 regions and a maximum regional FDR change of 0.33 per window. Detected: True by control_region_membership, control_region_bounds, control_simes_p_per_window, control_region_fdr_per_window, control_region_count.
+
+Known limitation and maintainer scope decision: see [docs/support.md](../../docs/support.md#known-limitations).
