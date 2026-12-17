@@ -100,7 +100,13 @@ class WindowClusters:
 
 
 def merge_windows(windows: pd.DataFrame, tol: int = 100) -> WindowClusters:
-    """Single-linkage merge by genomic distance, independent of test p-values.
+    """Merge windows by adjacent gaps, independent of test p-values.
+
+    Within each chromosome, windows are sorted by start then end. A window joins
+    the current region when its start minus the end of the preceding sorted
+    window is at most ``tol``, as in csaw::mergeWindows. This is not single
+    linkage: a nested window can start a new gap inside the current span, so
+    reported regions may overlap. Region bounds span all member windows.
 
     IDs are one-based and aligned to the original input order. Negative tolerance
     requires overlap. Chromosomes retain their order of first appearance.
@@ -113,14 +119,15 @@ def merge_windows(windows: pd.DataFrame, tol: int = 100) -> WindowClusters:
     for chrom in pd.unique(w.chrom):
         idx = np.flatnonzero(w.chrom.to_numpy() == chrom)
         order = idx[np.lexsort((w.end.to_numpy()[idx], w.start.to_numpy()[idx]))]
-        left = right = None
+        left = right = previous_end = None
         for i in order:
             start, end = int(w.iloc[i].start), int(w.iloc[i].end)
-            if right is None or start - right > tol:
+            if previous_end is None or start - previous_end > tol:
                 regions.append([chrom, start, end])
                 left, right = start, end
             else:
                 right = max(right, end)
                 regions[-1] = [chrom, left, right]
+            previous_end = end
             ids[i] = len(regions)
     return WindowClusters(ids, pd.DataFrame(regions, columns=["chrom", "start", "end"]))

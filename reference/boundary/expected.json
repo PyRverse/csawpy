@@ -1,0 +1,157 @@
+{
+  "R": "4.6.1",
+  "csaw": "1.46.0",
+  "GenomicRanges": "1.64.0",
+  "windows": [
+    {
+      "id": "far",
+      "chrom": "chrA",
+      "start": 30,
+      "end": 40,
+      "count": 2,
+      "PValue": 0.80000000000000004,
+      "region": 3
+    },
+    {
+      "id": "left",
+      "chrom": "chrA",
+      "start": 0,
+      "end": 10,
+      "count": 1,
+      "PValue": 0.001,
+      "region": 1
+    },
+    {
+      "id": "right",
+      "chrom": "chrA",
+      "start": 10,
+      "end": 20,
+      "count": 1,
+      "PValue": 0.01,
+      "region": 2
+    },
+    {
+      "id": "inside",
+      "chrom": "chrA",
+      "start": 3,
+      "end": 5,
+      "count": 0,
+      "PValue": 0.75,
+      "region": 1
+    },
+    {
+      "id": "copy",
+      "chrom": "chrA",
+      "start": 0,
+      "end": 10,
+      "count": 1,
+      "PValue": 0.5,
+      "region": 1
+    },
+    {
+      "id": "tie",
+      "chrom": "chrA",
+      "start": 22,
+      "end": 27,
+      "count": 1,
+      "PValue": 0.02,
+      "region": 2
+    },
+    {
+      "id": "other",
+      "chrom": "chrB",
+      "start": 0,
+      "end": 10,
+      "count": 1,
+      "PValue": 0.040000000000000001,
+      "region": 4
+    },
+    {
+      "id": "edge",
+      "chrom": "chrB",
+      "start": 9,
+      "end": 17,
+      "count": 1,
+      "PValue": 0.089999999999999997,
+      "region": 4
+    }
+  ],
+  "fragments": [
+    {
+      "id": "f1",
+      "chrom": "chrA",
+      "start": 9,
+      "end": 10
+    },
+    {
+      "id": "f2",
+      "chrom": "chrA",
+      "start": 10,
+      "end": 11
+    },
+    {
+      "id": "f3",
+      "chrom": "chrA",
+      "start": 20,
+      "end": 22
+    },
+    {
+      "id": "f4",
+      "chrom": "chrA",
+      "start": 26,
+      "end": 31
+    },
+    {
+      "id": "f5",
+      "chrom": "chrA",
+      "start": 30,
+      "end": 31
+    },
+    {
+      "id": "f6",
+      "chrom": "chrB",
+      "start": 9,
+      "end": 10
+    },
+    {
+      "id": "f7",
+      "chrom": "chrB",
+      "start": 17,
+      "end": 18
+    }
+  ],
+  "regions": [
+    {
+      "id": 1,
+      "chrom": "chrA",
+      "start": 0,
+      "end": 10,
+      "PValue": 0.0030000000000000001,
+      "FDR": 0.012
+    },
+    {
+      "id": 2,
+      "chrom": "chrA",
+      "start": 10,
+      "end": 27,
+      "PValue": 0.02,
+      "FDR": 0.040000000000000001
+    },
+    {
+      "id": 3,
+      "chrom": "chrA",
+      "start": 30,
+      "end": 40,
+      "PValue": 0.80000000000000004,
+      "FDR": 0.80000000000000004
+    },
+    {
+      "id": 4,
+      "chrom": "chrB",
+      "start": 0,
+      "end": 17,
+      "PValue": 0.080000000000000002,
+      "FDR": 0.10666666666666666
+    }
+  ]
+}
