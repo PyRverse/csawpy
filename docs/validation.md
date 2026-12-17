@@ -75,3 +75,59 @@ two calls at adjusted p < 0.05. Maximum-width splitting remains unsupported.
 1 to 14 windows on up to four chromosomes in unsorted order, tolerances from
 -8 to 7, duplicates and nested windows. The test requires the csaw IDs and
 region bounds and order exactly. The earlier running-maximum rule fails it.
+
+## NF-YA chromosome 19 benchmark
+
+This applies `docs/nfya-protocol.md` without changing its budgets. Download
+and check the inputs as the protocol describes, then run
+
+```sh
+Rscript --vanilla reference/nfya/generate.R BAM_DIR R_DIR
+python reference/nfya/compare.py --input BAM_DIR --reference R_DIR --output OUT_DIR
+```
+
+`generate.R` verifies the input hashes, writes every nondefault and relevant
+default argument explicitly, records versions, warnings, messages and output
+hashes in `provenance.json`, and writes the per-window results outside the
+repository. `compare.py` reruns the Python preparation, matches windows by
+`chrom:start-end` ID in R order and samples in protocol order, and exits with
+status 1 if any frozen criterion fails. Archived outputs are in
+`reports/nfya/` with the R record as `r-provenance.json`.
+
+Measured on 2026-12-17 with Python 3.11, two complete runs from new
+directories gave byte-identical R outputs and reports. **Result: FAIL.**
+
+- All 1,228,629 window counts, 6,143 bin counts, library sizes, the 2,111
+  retained windows, 567 regions, their membership and bounds match exactly.
+- TMM factors match exactly. Common dispersion differs by 2.7e-5 relative,
+  inside its 1e-6 + 1e-4 budget.
+- End to end, window deviances fail for 19 windows (largest 2.27e-5
+  relative) and window BH for one window (2.45e-5 relative). F, p-values,
+  QL posteriors, priors, df and nonboundary log fold changes pass.
+  Five windows with all zero counts in one group are boundary fits.
+- Region Simes p-values and BH pass at 2e-7 + 2e-5 relative. With R's
+  window p-values, Python's aggregation matches within 1.11e-16.
+- Neither language calls any window or region at adjusted p < 0.05. The
+  closest margins are 0.0127 for windows and 0.0669 for regions, so the
+  decision criterion is met but weakly tested on these data.
+
+Diagnostic, not a protocol criterion: with R's dispersion and TMM factors
+supplied, every window statistic agrees within 1.45e-5 relative. The
+failures follow from the dispersion optimizer tolerance, which the frozen
+budgets allow but do not propagate. No runtime change was made.
+See [Known limitations](support.md#known-limitations).
+
+The negative control keeps R's window p-values and merges with an
+off-by-one rule, gap < 100 bp. It splits two R regions holding 19 windows
+and changes per-window regional FDR by up to 0.33. Membership, bounds,
+region count and Simes/BH checks fail as required. No call changes here
+because there are none at 0.05. `tests/test_nfya_compare.py` applies the
+same rule to the committed csaw boundary fixture, where it changes two
+regional calls to three, and needs no BAMs.
+
+The R comparison uses `calcNormFactors`, which edgeR 4.10.7 reports as
+renamed to `normLibSizes`. csaw `normFactors` with `weighted=TRUE` gives
+identical factors. Its default, `weighted=FALSE`, does not, so it is not
+used. htslib reports that the BAM indexes are older than the BAMs. The
+index hashes match the protocol. These results cover one chromosome and
+make no biological or genome-wide claim.
