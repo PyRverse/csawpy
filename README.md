@@ -2,16 +2,20 @@
 
 **Window-based differential binding in Python.** Pronounced “seesaw pie”.
 
-Part of [PyRverse](https://github.com/PyRverse). This is an **alpha, partial native
-port** of a specified csaw/edgeR workflow. Python analyses require no R runtime.
-The supported workflow has genuine R-generated reference tests; it has not had
-independent scientific review or broad real-data validation.
+Part of [PyRverse](https://github.com/PyRverse). Version 0.1.0rc1 is a **release
+candidate of a partial native port** of a specified csaw/edgeR workflow. Python
+analyses require no R runtime. The supported workflow has R-generated reference
+tests, a correlated-window simulation and a one-chromosome NF-YA ChIP-seq
+benchmark, with failures and exclusions listed in the
+[release evidence](docs/release-0.1.0rc1.md). It has not had independent
+scientific review or genome-wide validation.
 
 ```sh
 python -m pip install .
 ```
 
-Run the command from a local checkout. This version is not published on PyPI.
+Run the command from a local checkout. This version is not tagged or published
+on PyPI.
 
 ```python
 import numpy as np
@@ -74,7 +78,7 @@ This is a supported older model in current edgeR, not its v4 default. Log fold
 changes are unshrunk. Scalar or per-window NB dispersions are accepted; automatic
 estimation currently supplies a common dispersion only.
 
-Current limitations include BAM parsing, paired-mate reconstruction, csaw global
+Current limitations include BAM parsing, truncated chromosome-end windows, paired-mate reconstruction, csaw global
 background filtering, robust/abundance-trended moderation, edgeR v4 adjusted
 deviances, tagwise dispersion estimation, multi-df tests, weighted regional
 tests, strand-aware merging, and max-width clustering. See
