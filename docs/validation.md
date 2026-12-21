@@ -118,7 +118,10 @@ supplied, every window statistic agrees within 1.45e-5 relative. The
 dispersion difference is within the optimizer tolerance, which the frozen
 budgets allow but do not propagate. No runtime change was made. A later
 [trace](../reference/common/README.md) found that unstable log-determinants
-in the five boundary windows cause it.
+in the five boundary windows cause it. After the
+[fix for #17](../reference/determinant/README.md), the same benchmark
+[passes](../reports/nfya-17/summary.md) with every budget unchanged. The numbers
+in this section describe the first report.
 See [Known limitations](support.md#known-limitations).
 
 The negative control keeps R's window p-values and merges with an

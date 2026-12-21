@@ -5,6 +5,11 @@ edgeR 4.10.7 first differ on the NF-YA chr19 benchmark, and what that does to th
 window and region results. **The runtime, budgets and
 [original failing report](../../reports/nfya/summary.md) are unchanged.**
 
+**Update for #17:** the defect described here is fixed. This page and
+`reports/common` record the runtime at commit 652b253. With the current runtime
+`compare.py` passes every comparison and exits 0. See
+[the fix](../determinant/README.md).
+
 ## Finding
 
 Five of the 2,111 windows have zero counts in both libraries of one group. Their

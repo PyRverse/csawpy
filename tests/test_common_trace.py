@@ -44,7 +44,6 @@ def test_candidate_is_smooth_and_leaves_ordinary_windows_alone():
     np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-11)
 
 
-@pytest.mark.xfail(strict=True, reason="unstable determinant for an empty group (#15)")
 def test_runtime_objective_is_smooth_for_an_empty_group():
     values = common.profile(EMPTY_GROUP, DESIGN, OFFSET, GRID)
     assert common.jitter(GRID, values) < 1e-11

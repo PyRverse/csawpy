@@ -97,11 +97,7 @@ def profile(y, design, offset, pars):
     for par in pars:
         total = 0.0
         for row in y:
-            _, mu, ll = core._fit(row, design, offset, par**4)
-            weights = mu / (1 + par**4 * mu)
-            total += (
-                ll - np.linalg.slogdet(design.T @ (weights[:, None] * design))[1] / 2
-            )
+            total += core._adjusted_loglik(row, design, offset, par**4)
         totals.append(total)
     return np.array(totals)
 

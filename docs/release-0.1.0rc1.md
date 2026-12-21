@@ -23,6 +23,10 @@ problem.
 
 ## Discrepancies, failures and exclusions
 
+- **Runtime changed after this sign-off.** #17 fixed the common dispersion for
+  windows with an empty group, and the NF-YA benchmark now
+  [passes](../reports/nfya-17/summary.md). The entry below describes the runtime
+  signed off here.
 - **NF-YA window budgets (#3), failed and retained.** Against 2e-7 + 2e-5
   relative, window deviance fails for 19 windows (largest 2.27e-5 relative)
   and window BH for one window (2.45e-5 relative). Common dispersion is
