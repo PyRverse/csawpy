@@ -185,6 +185,25 @@ def _fit(y, x, offset, phi):
     return beta, mu, ll
 
 
+def _adjusted_loglik(y, x, offset, phi):
+    """Cox-Reid adjusted profile log-likelihood of one window.
+
+    Means that converge to zero make the information matrix singular, and its
+    determinant then depends on where the solver stopped. In that case use only
+    the coefficient directions identified by the other samples. This differs from
+    the floored determinant of edgeR by a constant for the window.
+    """
+    _, mu, ll = _fit(y, x, offset, phi)
+    positive = mu >= 1e-6
+    if not np.all(positive):
+        _, singular, basis = np.linalg.svd(x[positive], full_matrices=False)
+        x = x[positive] @ basis[singular > singular[0] * 1e-10].T
+        mu = mu[positive]
+    info = x.T @ ((mu / (1 + phi * mu))[:, None] * x)
+    sign, logdet = np.linalg.slogdet(info)
+    return ll - logdet / 2 if sign > 0 else -np.inf
+
+
 def _deviance(y, mu, phi):
     if phi <= 1e-12:
         return max(0.0, 2 * np.sum(special.xlogy(y, y / mu) - y + mu))
@@ -253,12 +272,7 @@ def estimate_dispersion(
         phi = fourth_root**4
         value = 0.0
         for row in y:
-            _, mu, ll = _fit(row, x, offset, phi)
-            info = x.T @ ((mu / (1 + phi * mu))[:, None] * x)
-            sign, logdet = np.linalg.slogdet(info)
-            if sign <= 0:
-                return np.inf
-            value -= ll - logdet / 2
+            value -= _adjusted_loglik(row, x, offset, phi)
         return value
 
     result = optimize.minimize_scalar(

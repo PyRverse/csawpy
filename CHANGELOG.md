@@ -23,6 +23,9 @@ tagged or published.
   documented limitation (#3, PR #13).
 - Traced the NF-YA common-dispersion difference to unstable Cox-Reid
   log-determinants in windows with an empty group. No runtime change (#15).
+- Common dispersion no longer depends on rounding when a window has no counts in
+  a group. Estimates change slightly for such data. The NF-YA benchmark passes
+  its original budgets (#17).
 - Release evidence, support scope, provenance and notices updated (#6).
 
 ## 0.1.0a1

@@ -49,28 +49,21 @@ These are not part of 0.1.0rc1 and are not claimed to match csaw or edgeR:
 
 ## Known limitations
 
-### NF-YA chr19 window statistics
+### Estimated dispersion with empty groups
 
-The NF-YA chromosome 19 benchmark (`docs/nfya-protocol.md`, archived in
-`reports/nfya/`) fails two frozen window budgets of 2e-7 + 2e-5 relative.
-Window deviance fails for 19 windows, at most 2.27e-5 relative, and window
-BH fails for one window, 2.45e-5 relative. The common dispersion is
-0.0511933 in R and 0.0511947 in Python. That is 2.7e-5 relative, within its
-own 1e-6 + 1e-4 budget. With R's dispersion and TMM factors supplied, all
-window statistics agree within 1.45e-5 relative.
+A window with zero counts in a whole group once made the common dispersion depend
+on rounding. This caused the 19 deviance failures and one BH failure in the
+[first NF-YA report](../reports/nfya/summary.md). After the fix for #17 the
+benchmark [passes](../reports/nfya-17/summary.md) with its original budgets.
 
-The [dispersion trace](../reference/common/README.md) (#15) found the cause. Five
-windows have zero counts in one group, and csawpy's Cox-Reid log-determinant is
-numerically unstable there. Without them the two estimates agree within 1e-8
-relative. A separate fix is recommended.
+Designs with a covariate or batch term can still miss the 2e-7 + 2e-5 relative
+window budget when some windows have an empty group. In the
+[comparison](../reference/determinant/README.md) this affected four of eight such
+datasets, with no changed calls. edgeR's own objective is not smooth there.
 
-Counts, region membership, TMM factors, Simes/BH and decisions agree. Neither
-language calls any window or region at adjusted p < 0.05. The closest margins
-are 0.0127 for windows and 0.0669 for regions, so decision parity is only
-weakly tested. The budgets and the failing report are kept.
-
-Maintainer scope decision, 2026-12-17: this is a documented limitation, with
-no runtime change.
+Decision agreement on NF-YA is weakly tested because neither tool calls any window
+or region at adjusted p < 0.05. The closest margins are 0.0127 for windows and
+0.0669 for regions.
 
 ### Trailing partial windows
 
