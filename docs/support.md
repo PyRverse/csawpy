@@ -59,6 +59,11 @@ BH fails for one window, 2.45e-5 relative. The common dispersion is
 own 1e-6 + 1e-4 budget. With R's dispersion and TMM factors supplied, all
 window statistics agree within 1.45e-5 relative.
 
+The [dispersion trace](../reference/common/README.md) (#15) found the cause. Five
+windows have zero counts in one group, and csawpy's Cox-Reid log-determinant is
+numerically unstable there. Without them the two estimates agree within 1e-8
+relative. A separate fix is recommended.
+
 Counts, region membership, TMM factors, Simes/BH and decisions agree. Neither
 language calls any window or region at adjusted p < 0.05. The closest margins
 are 0.0127 for windows and 0.0669 for regions, so decision parity is only

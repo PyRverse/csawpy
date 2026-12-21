@@ -115,8 +115,10 @@ directories gave byte-identical R outputs and reports. **Result: FAIL.**
 
 Diagnostic, not a protocol criterion: with R's dispersion and TMM factors
 supplied, every window statistic agrees within 1.45e-5 relative. The
-failures follow from the dispersion optimizer tolerance, which the frozen
-budgets allow but do not propagate. No runtime change was made.
+dispersion difference is within the optimizer tolerance, which the frozen
+budgets allow but do not propagate. No runtime change was made. A later
+[trace](../reference/common/README.md) found that unstable log-determinants
+in the five boundary windows cause it.
 See [Known limitations](support.md#known-limitations).
 
 The negative control keeps R's window p-values and merges with an
