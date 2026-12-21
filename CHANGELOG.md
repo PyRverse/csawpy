@@ -21,6 +21,8 @@ tagged or published.
 - NF-YA chr19 benchmark against csaw and edgeR with machine-readable metrics
   and a grouping negative control. Two window budgets fail and are kept as a
   documented limitation (#3, PR #13).
+- Traced the NF-YA common-dispersion difference to unstable Cox-Reid
+  log-determinants in windows with an empty group. No runtime change (#15).
 - Release evidence, support scope, provenance and notices updated (#6).
 
 ## 0.1.0a1
