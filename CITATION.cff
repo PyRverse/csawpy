@@ -6,4 +6,4 @@ authors:
   - family-names: Li
     given-names: Yaoxiang
 repository-code: "https://github.com/PyRverse/csawpy"
-license: GPL-3.0-or-later
+license: GPL-3.0-only

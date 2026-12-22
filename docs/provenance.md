@@ -2,7 +2,8 @@
 
 The implemented algorithms were inspected and adapted from upstream source;
 this is not a clean-room claim. Retained author notices are in `NOTICE`, and the
-combined adaptation is distributed under GPL-3.0-or-later.
+combined adaptation is distributed under GPL-3.0-only. csaw declares GPL-3 without
+an "or later" grant, and the edgeR and limma terms, GPL (>= 2), permit version 3.
 
 | Source | Pin / audited functions |
 | --- | --- |
