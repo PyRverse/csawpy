@@ -8,7 +8,7 @@ version = "0.1.0rc1"
 description = "Native Python window-based differential binding, inspired by csaw"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Yaoxiang Li" }]
 keywords = ["ChIP-seq", "differential binding", "csaw"]
