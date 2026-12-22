@@ -98,7 +98,7 @@ Regenerate reference data with `Rscript reference/generate.R reference` in the
 pinned R environment described in `reference/provenance.json`. R is required
 only for regenerating reference outputs, not for ordinary testing or use.
 
-GNU GPL-3.0-or-later. Original method authors are credited in [NOTICE](https://github.com/PyRverse/csawpy/blob/main/NOTICE)
+GNU GPL-3.0-only. Original method authors are credited in [NOTICE](https://github.com/PyRverse/csawpy/blob/main/NOTICE)
 and [provenance](https://github.com/PyRverse/csawpy/blob/main/docs/provenance.md). PyRverse is independent of Bioconductor and
 the original package maintainers.
 
