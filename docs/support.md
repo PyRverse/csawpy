@@ -1,8 +1,8 @@
 # Supported surface
 
-Release 0.1.0rc1 covers prepared fragments and windows, weighted TMM, legacy
+Release 0.1.0rc2 covers prepared fragments and windows, weighted TMM, legacy
 nonrobust untrended edgeR QL tests and unweighted Simes/BH region tests. The
-evidence is reviewed in [release-0.1.0rc1.md](release-0.1.0rc1.md).
+evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md).
 
 | Operation | Status and boundary |
 | --- | --- |
@@ -33,7 +33,7 @@ supported model is not a claim of equivalence to every csaw workflow.
 
 ## Outside the release scope
 
-These are not part of 0.1.0rc1 and are not claimed to match csaw or edgeR:
+These are not part of 0.1.0rc2 and are not claimed to match csaw or edgeR:
 
 - BAM or SAM reading, read extension, duplicate and MAPQ filtering, and
   paired-end mate reconstruction. `reference/nfya/check.py` is optional

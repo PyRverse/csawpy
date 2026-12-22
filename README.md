@@ -2,20 +2,19 @@
 
 **Window-based differential binding in Python.** Pronounced “seesaw pie”.
 
-Part of [PyRverse](https://github.com/PyRverse). Version 0.1.0rc1 is a **release
+Part of [PyRverse](https://github.com/PyRverse). Version 0.1.0rc2 is a **release
 candidate of a partial native port** of a specified csaw/edgeR workflow. Python
 analyses require no R runtime. The supported workflow has R-generated reference
 tests, a correlated-window simulation and a one-chromosome NF-YA ChIP-seq
 benchmark, with failures and exclusions listed in the
-[release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc1.md). It has not had independent
+[release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc2.md). It has not had independent
 scientific review or genome-wide validation.
 
 ```sh
-python -m pip install .
+python -m pip install csawpy==0.1.0rc2
 ```
 
-Run the command from a local checkout. This version is not tagged or published
-on PyPI.
+Python 3.11 or newer is required.
 
 ```python
 import numpy as np
