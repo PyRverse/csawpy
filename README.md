@@ -7,7 +7,7 @@ candidate of a partial native port** of a specified csaw/edgeR workflow. Python
 analyses require no R runtime. The supported workflow has R-generated reference
 tests, a correlated-window simulation and a one-chromosome NF-YA ChIP-seq
 benchmark, with failures and exclusions listed in the
-[release evidence](docs/release-0.1.0rc1.md). It has not had independent
+[release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc1.md). It has not had independent
 scientific review or genome-wide validation.
 
 ```sh
@@ -82,7 +82,7 @@ Current limitations include BAM parsing, truncated chromosome-end windows, paire
 background filtering, robust/abundance-trended moderation, edgeR v4 adjusted
 deviances, tagwise dispersion estimation, multi-df tests, weighted regional
 tests, strand-aware merging, and max-width clustering. See
-[the support matrix](docs/support.md) and [validation](docs/validation.md).
+[the support matrix](https://github.com/PyRverse/csawpy/blob/main/docs/support.md) and [validation](https://github.com/PyRverse/csawpy/blob/main/docs/validation.md).
 
 ## Development
 
@@ -99,8 +99,8 @@ Regenerate reference data with `Rscript reference/generate.R reference` in the
 pinned R environment described in `reference/provenance.json`. R is required
 only for regenerating reference outputs, not for ordinary testing or use.
 
-GNU GPL-3.0-or-later. Original method authors are credited in [NOTICE](NOTICE)
-and [provenance](docs/provenance.md). PyRverse is independent of Bioconductor and
+GNU GPL-3.0-or-later. Original method authors are credited in [NOTICE](https://github.com/PyRverse/csawpy/blob/main/NOTICE)
+and [provenance](https://github.com/PyRverse/csawpy/blob/main/docs/provenance.md). PyRverse is independent of Bioconductor and
 the original package maintainers.
 
 ## Test an installed build
