@@ -5,6 +5,8 @@
 - Common dispersion no longer depends on rounding when a window has no counts in
   a group. Estimates change slightly for such data. The NF-YA benchmark passes
   its original budgets (#17).
+- The licence is GPL-3.0-only, because csaw is GPL-3 without an "or later" grant
+  (PR #20).
 - Packaging metadata and platform tests. See [docs/release-0.1.0rc2.md](docs/release-0.1.0rc2.md).
 
 ## 0.1.0rc1 (not published)

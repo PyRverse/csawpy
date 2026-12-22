@@ -10,6 +10,8 @@ The first version prepared for PyPI. The scope is that of
   budgets. No call changed in any comparison.
 - 103 differences remain in covariate and batch designs, where edgeR's own
   objective is unstable. See the [known limitations](support.md#known-limitations).
+- The licence changed from GPL-3.0-or-later to GPL-3.0-only, because csaw is GPL-3
+  without an "or later" grant (PR #20).
 - Packaging metadata and platform tests.
 
 ## Checks
