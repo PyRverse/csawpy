@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the original methods it adapts (csaw, edgeR and limma)."
+type: software
+title: "csawpy: window-based differential binding in Python"
+authors:
+  - family-names: Li
+    given-names: Yaoxiang
+repository-code: "https://github.com/PyRverse/csawpy"
+license: GPL-3.0-or-later
