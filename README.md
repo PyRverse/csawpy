@@ -28,8 +28,12 @@ cannot replace csaw for a normal analysis yet:
   `filter_windows` is a simple CPM rule, not a csaw filter.
 - **False positives are possible in small studies.** In a pilot with 50 simulated
   data sets of 2 against 2 samples and no true difference, 6 had at least one call
-  at FDR 0.05. edgeR's current default had 11. The pilot is too small to show which
-  is better or that errors are controlled. Matching R does not prove a call right.
+  at FDR 0.05. edgeR had the same 6 with the same older method and 11 with its
+  version 4 default. The pilot is too small to show which method is better or that
+  errors are controlled. Matching R does not prove a call right.
+
+The speed figure and the pilot are trial runs. They are not archived in the
+repository.
 
 See [Coming from R](https://github.com/PyRverse/csawpy/blob/main/docs/coming-from-r.md)
 for every csaw function, and

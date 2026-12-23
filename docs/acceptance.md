@@ -76,7 +76,7 @@ a missing feature. Different defaults are listed in
 | --- | --- | --- |
 | Partial windows | Leaves out windows that pass a chromosome end | `windowCounts` keeps them, cut short |
 | Empty groups | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
-| Dispersion rows | Uses every window with enough counts | `dispCoxReid` uses at most 10,000 by default |
+| Dispersion rows | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
 | Missing values | Missing region IDs or p-values raise an error | `combineTests` drops or ignores them |
 | Sample names | Labelled inputs are matched by name, or raise an error | edgeR uses the design and library sizes by position |

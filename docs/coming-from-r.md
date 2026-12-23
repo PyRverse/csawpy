@@ -135,7 +135,7 @@ match only in part are not reported. This check is also newer than 0.1.0rc2.
 | Windows at a chromosome end | Kept, cut short | Left out |
 | TMM weighting | Off in `normFactors` | On |
 | Merge distance | Must be given | 100 |
-| Rows for the common dispersion | At most 10,000 | All with at least 5 counts |
+| Rows for the common dispersion | All with at least 5 counts. From 20,000 rows, a subset of 10,000 to 14,999 | All with at least 5 counts |
 | Fold change shrinkage | `prior.count=0.125` | None |
 
 **Output.** `test_windows` returns `logFC`, `F`, `PValue` and `FDR` with the
