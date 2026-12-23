@@ -32,6 +32,7 @@ def compare(seed, ref):
         [0, 1, 0],
         library_sizes=np.linspace(0.7, 1.4, 8) * 1e6,
         dispersion=0.1,
+        method="legacy",
     )
     windows = pd.DataFrame(dict(chrom="chr1", start=ref.start, end=ref.start + 100))
     rows = []

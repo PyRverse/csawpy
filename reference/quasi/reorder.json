@@ -1,0 +1,206 @@
+{
+  "low": {
+    "samples": {
+      "p": 5.34e-12,
+      "ql_dispersion": 0,
+      "calls": 0
+    },
+    "windows": {
+      "p": 2.22e-16,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "empty": {
+    "samples": {
+      "p": 2.26e-12,
+      "ql_dispersion": 0,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "batch": {
+    "samples": {
+      "p": 5.51e-08,
+      "ql_dispersion": 1.52e-10,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "covariate": {
+    "samples": {
+      "p": 7.04e-11,
+      "ql_dispersion": 2.06e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "offset": {
+    "samples": {
+      "p": 6.24e-10,
+      "ql_dispersion": 3.1e-10,
+      "calls": 0
+    },
+    "windows": {
+      "p": 7.77e-16,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "outlier": {
+    "samples": {
+      "p": 2.3e-09,
+      "ql_dispersion": 2.6e-10,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "poisson": {
+    "samples": {
+      "p": 3.07e-05,
+      "ql_dispersion": 0.999,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "small": {
+    "samples": {
+      "p": 3.8e-11,
+      "ql_dispersion": 6.46e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "contrast": {
+    "samples": {
+      "p": 3.78e-12,
+      "ql_dispersion": 0,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "zerorows": {
+    "samples": {
+      "p": 9.34e-06,
+      "ql_dispersion": 0,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0.00349,
+      "ql_dispersion": 0.0288,
+      "calls": 0
+    }
+  },
+  "overcap": {
+    "samples": {
+      "p": 4.95e-07,
+      "ql_dispersion": 5.49e-07,
+      "calls": 0
+    },
+    "windows": {
+      "p": 9.26e-07,
+      "ql_dispersion": 1.17e-06,
+      "calls": 0
+    }
+  },
+  "covempty": {
+    "samples": {
+      "p": 1.03e-10,
+      "ql_dispersion": 3.56e-12,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0.0141,
+      "ql_dispersion": 0.00623,
+      "calls": 0
+    }
+  },
+  "paired": {
+    "samples": {
+      "p": 6.66e-12,
+      "ql_dispersion": 4.09e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 3.33e-16,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "wide": {
+    "samples": {
+      "p": 2.12e-11,
+      "ql_dispersion": 8.38e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0.0011,
+      "ql_dispersion": 0.00433,
+      "calls": 0
+    }
+  },
+  "anova": {
+    "samples": {
+      "p": 1.08e-09,
+      "ql_dispersion": 8.72e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "coefs": {
+    "samples": {
+      "p": 1.39e-10,
+      "ql_dispersion": 2.87e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 0,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  },
+  "four": {
+    "samples": {
+      "p": 2.66e-12,
+      "ql_dispersion": 3.57e-11,
+      "calls": 0
+    },
+    "windows": {
+      "p": 3.04e-13,
+      "ql_dispersion": 0,
+      "calls": 0
+    }
+  }
+}

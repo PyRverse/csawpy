@@ -1,11 +1,12 @@
 # Coming from R
 
 This page compares csawpy with csaw 1.46.0 (Bioconductor 3.23). BAM counting was also
-compared with 1.48.0 (Bioconductor 3.24). csawpy is an independent port and covers a
-small part of csaw. Two functions, `getPESizes` and `regionCounts`, are covered
-completely.
+compared with 1.48.0 (Bioconductor 3.24). csawpy is an independent port. It covers a part
+of csaw.
 
-- **supported**: same calculation and same defaults.
+This page describes the version in the repository. Release 0.1.0rc2 lacks most of it.
+
+- **supported**: same calculation and same defaults, within tested limits.
 - **different**: does the same job, but the defaults give other results.
 - **partial**: agrees with csaw for the options it has. Other options are missing.
 - **missing**: no counterpart.
@@ -23,7 +24,7 @@ These are all 53 functions exported by csaw 1.46.0.
 | `clusterWindows` | none | missing | |
 | `clusterWindowsList` | none | missing | |
 | `combineOverlaps` | none | missing | |
-| `combineTests` | `combine_tests` | partial | Unweighted Simes and BH. No weights, direction or representative window |
+| `combineTests` | `combine_tests` | partial | No weights. The threshold for `num_up` and `num_down` is fixed at 0.05 |
 | `consolidateOverlaps` | none | missing | Defunct in csaw |
 | `consolidateTests` | none | missing | Defunct in csaw |
 | `consolidateWindows` | none | missing | Defunct in csaw |
@@ -36,26 +37,26 @@ These are all 53 functions exported by csaw 1.46.0.
 | `extractReads` | none | missing | |
 | `filterWindows` | none | missing | Defunct in csaw. `filter_windows` is a different filter |
 | `filterWindowsControl` | none | missing | |
-| `filterWindowsGlobal` | none | missing | `filter_windows` is not a replacement |
+| `filterWindowsGlobal` | `filter_windows_global` | supported | Widths, fragment length and genome size are arguments, because there is no object to hold them. For bins counted by csaw, `background_fragment_length=1` is needed to get the same result |
 | `filterWindowsLocal` | none | missing | |
 | `filterWindowsProportion` | none | missing | |
 | `findMaxima` | none | missing | |
 | `findOverlapsList` | none | missing | |
 | `getBestOverlaps` | none | missing | |
-| `getBestTest` | none | missing | |
+| `getBestTest` | `best_tests` | partial | No weights |
 | `getPESizes` | `get_pe_sizes` | supported | Lengths are sorted. csaw's order has no meaning |
 | `getWidths` | none | missing | |
 | `maximizeCcf` | none | missing | |
-| `mergeResults` | `analyze` | partial | Also runs the window tests. No best window and no maximum width |
+| `mergeResults` | `merge_results`, `analyze` | partial | `analyze` also runs the window tests. No weights, `signs` or strand option |
 | `mergeResultsList` | none | missing | |
-| `mergeWindows` | `merge_windows` | partial | No `signs`, `max.width` or strand option |
+| `mergeWindows` | `merge_windows` | partial | No `signs` or strand option |
 | `mergeWindowsList` | none | missing | |
 | `minimalTests` | none | missing | |
 | `mixedClusters` | none | missing | Deprecated in csaw |
 | `mixedOverlaps` | none | missing | |
 | `mixedTests` | none | missing | |
-| `normFactors` | `tmm_factors` | different | Always weighted. csaw's default is `weighted=FALSE` |
-| `normOffsets` | none | missing | |
+| `normFactors` | `tmm_factors` | supported | `weighted=TRUE` is `weighted=True` |
+| `normOffsets` | `norm_offsets` | supported | |
 | `overlapResults` | none | missing | |
 | `overlapResultsList` | none | missing | |
 | `profileSites` | none | missing | |
@@ -82,21 +83,32 @@ compares each window with the background in large bins.
 
 | edgeR 4.10.7 | csawpy | Status | Notes |
 | --- | --- | --- | --- |
-| `calcNormFactors`, `normLibSizes` | `tmm_factors` | partial | Weighted TMM only |
+| `calcNormFactors`, `normLibSizes` | `tmm_factors` | different | TMM only. edgeR's default is `weighted=True` here |
 | `dispCoxReid` | `estimate_dispersion` | partial | No weights or offset matrix |
-| `estimateDisp` | none | missing | No trended or tagwise dispersion |
-| `glmQLFit`, `glmQLFTest` | `test_windows` | partial | Only `legacy=TRUE`, `abundance.trend=FALSE`, `robust=FALSE`, `prior.count=0`, one contrast |
-| `glmFit`, `glmLRT` | none | missing | |
+| `estimateDisp` | `estimate_dispersion_trend` | partial | No tagwise dispersions, weights or offsets |
+| `glmQLFit`, `glmQLFTest` | `test_windows` | partial | `robust=TRUE` is the default, as in the csaw guide. No weights. `method="legacy"` has only `abundance.trend=FALSE`, `robust=FALSE`, `prior.count=0` |
+| `glmFit`, `glmLRT`, `glmTreat` | none | missing | |
 
 ## Main differences
 
-**Test method.** The csaw book fits `glmQLFit(y, design, robust=TRUE)`, which uses
-edgeR's current quasi-likelihood method. csawpy only has the older one, without a
-trend or robust moderation. The calls can differ a lot. In a trial on 2,111 NF-YA
-windows, edgeR 4.10.7 called 329 windows at FDR 0.05 with its default method and
-none with the older method. csawpy also called none. With a filter closer to the
-book's, 158 and 140 windows were called, 137 of them shared. These trial runs are
-not archived in the repository, and nobody knows which calls are correct.
+**Test method.** `test_windows` runs `estimateDisp`, `glmQLFit(y, design, robust=TRUE)`
+and `glmQLFTest`, as the csaw book does. On NF-YA chromosome 19 it calls the same 158 of
+716 windows as edgeR. Release 0.1.0rc2 used edgeR's older method, which is still there as
+`method="legacy"`. The two can differ a lot. In a trial on 2,111 NF-YA windows, edgeR
+called 317 windows with its current method and `robust=TRUE`, and none with the older one. The trial is not
+archived in the repository, and nobody knows which calls are correct.
+
+**Background bins.** csaw counts each read in one bin only, but counts a fragment in
+every window it touches. Pass `background_fragment_length=1` to
+`filter_windows_global` for bins counted that way. `count_windows` counts a fragment in
+every bin it touches, which is what the default assumes. The wrong choice gives no
+error: on NF-YA chromosome 19 it keeps 721 windows, not 716.
+
+**Supplied dispersions.** With `dispersion` given, `test_windows` computes abundances at
+a dispersion of 0.05, as edgeR does for a `DGEList` without estimated dispersions. After
+`estimateDisp`, edgeR keeps the abundances from there. Passing the trended dispersion to
+the test therefore gives p-values up to 2 percent away from
+`glmQLFit(y, design, dispersion=y$trended.dispersion)` in one simulated data set.
 
 **Input.** csaw keeps counts, windows and totals in one object. `window_counts` and
 `region_counts` also return one object, but the other functions take its parts:
@@ -146,6 +158,8 @@ they carry labels:
   labelled inputs must agree with each other in names and order.
 - A contrast Series is matched to the design columns, and a dispersion Series to the
   window labels of counts.
+- An offsets DataFrame is matched to counts on both rows and columns.
+- Width Series in `filter_windows_global` are matched to the rows of the count tables.
 - `tmm_factors` returns a plain array in the order of its counts columns. Use
   `pd.Series(factors, index=counts.columns)` to keep the names.
 
@@ -165,22 +179,24 @@ are only left out by `restrict` get zero counts, as in csaw, with a warning.
 | Read extension | 100 | The same in `window_counts`. None in `count_windows` |
 | Low-count filter while counting | Sum of at least 10 | The same in `window_counts`. None in `count_windows` |
 | Windows at a chromosome end | Kept, cut short | Left out, unless `partial=True` in `window_counts` |
-| TMM weighting | Off in `normFactors` | On |
 | Merge distance | Must be given | 100 |
-| Rows for the common dispersion | All with at least 5 counts. From 20,000 rows, a subset of 10,000 to 14,999 | All with at least 5 counts |
-| Fold change shrinkage | `prior.count=0.125` | None |
+| Robust moderation | `robust=FALSE` in edgeR, `TRUE` in the csaw guide | On |
+| Rows for the common dispersion, `method="legacy"` | All with at least 5 counts. From 20,000 rows, a subset of 10,000 to 14,999 | All with at least 5 counts |
+| Fold change shrinkage, `method="legacy"` | `prior.count=0.125` | None |
 
-**Output.** `test_windows` returns `logFC`, `F`, `PValue` and `FDR` with the
-dispersion and moderation values, but no `logCPM`. In R, `FDR` comes from `topTags`.
-Region tables have `num_tests`, `PValue` and `FDR`. They lack csaw's counts of up and
-down windows, direction and representative window. Missing region IDs or p-values
-raise an error.
+**Output.** `test_windows` returns `logFC`, `logCPM`, `F`, `PValue` and `FDR` with the
+dispersion and moderation values. In R, `FDR` comes from `topTags`. Region tables use the
+names `num_tests`, `num_up`, `num_down`, `direction`, `rep_test` and `rep_logFC`.
+`rep_test` counts from zero, not one. Missing region IDs or p-values raise an error.
+
+**Small studies.** `test_windows` warns if two or fewer residual degrees of freedom are
+left. edgeR does not.
 
 ## Other Python tools
 
 Checked in December 2026. Names, versions and features may have changed.
 
-- **edgeR's current test:** [edgePython](https://github.com/pachterlab/edgePython) and
+- **edgeR's test for other data:** [edgePython](https://github.com/pachterlab/edgePython) and
   pyedger are ports that stayed close to edgeR in trial runs.
   [edger-official](https://github.com/SmythLab/edger-official) comes from the edgeR
   authors, needs Python 3.13, and had a ready-made wheel only for Linux x86-64. We

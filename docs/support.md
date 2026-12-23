@@ -1,11 +1,10 @@
 # Supported surface
 
-Release 0.1.0rc2 covers prepared fragments and windows, weighted TMM, legacy
-nonrobust untrended edgeR QL tests and unweighted Simes/BH region tests. The
+This page describes the version in the repository. Release 0.1.0rc2 has only prepared
+fragments and windows, weighted TMM, the legacy QL test and Simes/BH region tests. Its
 evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 [Coming from R](coming-from-r.md) for each csaw function and
-[How results are judged against R](acceptance.md). Label matching, the chromosome
-name check and reading BAM files are newer than this release.
+[How results are judged against R](acceptance.md).
 
 | Operation | Status and boundary |
 | --- | --- |
@@ -15,44 +14,44 @@ name check and reading BAM files are newer than this release.
 | Chromosome names | A sample with fragments but no chromosome name in common with the windows raises an error; an empty sample counts as zero |
 | Sample, coefficient and window labels | pandas labels are matched by name; different, duplicate or missing names raise an error; plain arrays are used by position |
 | Generate sliding windows | Implemented; complete windows only, no trailing short window (csaw windowCounts keeps truncated ones; R fixture checks the difference) |
-| TMM normalization | Weighted TMM, edgeR reference checked; estimate from background bins |
-| Abundance filtering | Simple CPM/sample-count rule; not csaw filterWindowsGlobal |
-| NB dispersion | Supplied scalar/vector, or unweighted common Cox–Reid estimate on all eligible features |
-| GLM | Full-rank numeric design with positive residual df, one numeric contrast |
-| QL tests | Legacy, nonrobust, untrended, no coefficient shrinkage; Poisson bound |
-| Region merging | Adjacent gaps in chromosome, start and end order, no strand or maximum-width split |
-| Region tests | Unweighted Simes then BH; no direction/representative-test summaries |
-| Current edgeR v4 default QL | Deferred; never silently substituted |
-| Robust moderation, tagwise/trended dispersion, weights | Deferred |
+| TMM normalization | Unweighted as csaw's default, or weighted; R reference checked; estimate from background bins |
+| Loess offsets | csaw normOffsets with span, iterations, weights and other target windows |
+| Background filter | csaw filterWindowsGlobal, with bins or with the windows themselves |
+| Other filter | `filter_windows`, a simple CPM/sample-count rule that is not from csaw |
+| Design | Full-rank numeric design with positive residual df; one or more contrasts or coefficients tested together |
+| Current QL test (default) | edgeR 4.10.7 glmQLFit and glmQLFTest with robust and trended moderation, factors or offsets, shrunken fold changes |
+| Dispersion for the current test | Common dispersion of the most abundant windows, or supplied scalar/vector up to 4 |
+| Trended dispersion | `estimate_dispersion_trend`, as estimateDisp; not used by the test unless passed to it |
+| Legacy QL test | `method="legacy"`: nonrobust, untrended, one contrast, no shrinkage; Poisson bound; supplied dispersion or unweighted common Cox–Reid estimate |
+| Region merging | Adjacent gaps in chromosome, start and end order, optional maximum width; no strand |
+| Region tests | Unweighted Simes then BH, up and down counts, direction, representative and best window |
+| Few replicates | A warning for two or fewer residual degrees of freedom |
+| Tagwise dispersion, observation weights, minimum fold change tests | Not available |
 | Annotation, plots | Deferred |
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
-library sizes, and invalid p-values raise errors. Numerical nonconvergence raises
-an error rather than returning a successful-looking test. All-zero windows within
+library sizes, and invalid p-values raise errors. A negative-binomial
+fit that does not converge raises an error. Where edgeR stops after a fixed number of
+steps, csawpy finishes the fit with Newton's method. All-zero windows within
 an informative dataset have p=1; an entirely zero dataset cannot estimate the
 moderation prior and raises an error. Nonzero windows with no residual df produce
 a warning and must be inspected.
 
-The common-dispersion optimizer uses all rows with at least five counts, with no
-systematic subset. Default R csaw workflows often use more elaborate filtering,
-normalization, dispersion, and robust QL options. A result under this explicitly
-supported model is not a claim of equivalence to every csaw workflow.
+The legacy common-dispersion optimizer uses all rows with at least five counts, with no
+systematic subset. The current method uses the most abundant windows. From 20,000 of
+these, or roughly 400,000 windows in total, it takes edgeR's evenly spaced subset.
 
-## Outside the release scope
+## Not included
 
-These are not part of 0.1.0rc2 and are not claimed to match csaw or edgeR:
+These are not in csawpy and are not claimed to match csaw or edgeR:
 
-- BAM reading and counting. It is available after 0.1.0rc2, as described below.
 - Marking duplicates, SAM and CRAM files, and choosing the extension length from the
   reads (csaw's `correlateReads`).
-- Truncated windows at chromosome ends, which csaw windowCounts keeps. After
-  0.1.0rc2, `window_counts(partial=True)` returns them.
-- csaw `filterWindowsGlobal`, `filterWindowsLocal` and other background filters.
-- The edgeR v4 default QL method, robust or abundance-trended moderation,
-  trended or tagwise dispersion, observation weights and coefficient shrinkage.
-- Multi-degree-of-freedom tests and more than one contrast per call.
-- Strand-aware merging, maximum-width splitting, weighted regional tests and
-  direction or representative-window summaries.
+- csaw `filterWindowsLocal`, `filterWindowsControl` and `filterWindowsProportion`.
+- Tagwise dispersion, observation weights, `glmLRT` and `glmTreat`.
+- Changes in edgeR 5 and limma 4. The reference versions are edgeR 4.10.7 and limma
+  3.68.4.
+- Strand-aware or sign-aware merging and weighted regional tests.
 - Annotation, plotting and genome-wide workflows.
 
 ## Reading BAM files
@@ -87,7 +86,44 @@ four minutes of processor time and 250 MB, 1.8 times as long as csaw.
 
 ## Known limitations
 
-### Estimated dispersion with empty groups
+### Unstable cases in edgeR's current method
+
+Two of 196 checks of the current method [missed their limit](../reference/quasi/README.md).
+With very low counts many windows have equal abundances, and p-values then depend
+slightly on rounding. In edgeR, reordering such windows moved p-values by up to 0.35
+percent. For data without extra variation the QL dispersion is almost zero and poorly
+determined. Neither changed a call. csawpy rounds abundances to twelve decimals so that
+equal windows stay equal.
+
+Designs with a covariate can also be sensitive when a whole group has no counts in some
+windows. In 2 of 12 further random designs, p-values above 1e-10 differed from edgeR by up
+to 1.4e-5 and 6.2e-5 relative, with no changed call. In one of them edgeR itself moved as
+much when samples were reordered. In the other edgeR was stable and csawpy was not. These
+trials are not archived.
+
+### Fits that edgeR does not finish
+
+With a covariate or batch and a dispersion of about 0.5 or higher, or with offsets that differ
+a lot between samples, edgeR can stop a fit before the maximum. It then reports a
+deviance or coefficient that is not valid for that window, without a warning. csawpy
+finishes these fits, so its p-values can be very different there. In an
+[archived example](../reference/quasi/README.md) this concerned 3 of 300 windows, with
+p-values such as 0.34 in csawpy and 0.007 in edgeR. Such a window can also shift the other
+p-values slightly, by up to 0.1 percent in one trial. Dispersion estimates still use the
+unfinished fits, as in edgeR.
+
+The deviance formula of edgeR has a jump where mean times dispersion passes one million.
+A fit can stop at this jump, short of the maximum, in both languages. This was seen only
+with extreme simulated offsets.
+
+### Few replicates
+
+In a pilot of 50 simulated data sets with 2 against 2 samples and no true difference, 11
+had at least one window or region at FDR 0.05 with edgeR's current method, and 6 with the
+legacy method. The pilot is not archived in the repository. csawpy warns but still
+reports the results.
+
+### Estimated dispersion with empty groups, legacy method
 
 A window with zero counts in a whole group once made the common dispersion depend
 on rounding. This caused the 19 deviance failures and one BH failure in the
@@ -112,7 +148,7 @@ width, the remaining counts match csaw and GenomicRanges exactly.
 
 ### Simulation error control
 
-In the correlated-window simulation (`reference/simulation/README.md`), 2 of
+This applies to the legacy method. In the correlated-window simulation (`reference/simulation/README.md`), 2 of
 20 all-null runs had regional calls at each merge gap. The mean regional FDP
 was 0.100 ± 0.069 (Monte Carlo SE). Python and R agreed exactly, but with this
 uncertainty the study does not establish regional error control.

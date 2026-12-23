@@ -15,27 +15,35 @@ scientific review or genome-wide validation.
 csawpy is an independent port. The authors of csaw did not make or endorse it. It
 follows csaw 1.46.0 and edgeR 4.10.7 (Bioconductor 3.23).
 
-It can count reads from BAM files in windows, compute weighted TMM factors, test
-windows with one contrast, merge them into regions and combine their p-values. It
-cannot replace csaw for a normal analysis yet:
+From BAM files to region tables it follows the steps and defaults of the csaw guide:
+counting in windows, background filter, TMM factors or loess offsets, edgeR's current
+robust quasi-likelihood (QL) test, and region tables. It cannot replace csaw for a normal
+analysis yet:
 
-- **Reading BAM files is new.** It is not in version 0.1.0rc2. The counts equal csaw's in
-  [every comparison so far](https://github.com/PyRverse/csawpy/blob/main/reports/bam/2026-12-23.md).
-  Duplicates must be marked beforehand. CRAM is not supported.
-- **It uses edgeR's older quasi-likelihood method**, not the current robust one that
-  the csaw guide uses. The two can call different windows.
-- **It is slow for whole genomes.** With an estimated dispersion, 1,000 windows took
-  8 to 17 seconds on a busy machine. A genome can have hundreds of thousands.
-- **csaw's filters, loess offsets and full region tables are missing.**
-  `filter_windows` is a simple CPM rule, not a csaw filter.
-- **False positives are possible in small studies.** In a pilot with 50 simulated
-  data sets of 2 against 2 samples and no true difference, 6 had at least one call
-  at FDR 0.05. edgeR had the same 6 with the same older method and 11 with its
-  version 4 default. The pilot is too small to show which method is better or that
-  errors are controlled. Matching R does not prove a call right.
+- **Most of this is new.** It is not in version 0.1.0rc2. BAM counts equal csaw's in
+  [every comparison so far](https://github.com/PyRverse/csawpy/blob/main/reports/bam/2026-12-23.md),
+  but no whole-genome analysis has been compared from start to end. Duplicates must be
+  marked beforehand. CRAM is not supported.
+- **False positives are likely in small studies.** In a pilot with 50 simulated data
+  sets of 2 against 2 samples and no true difference, 11 had at least one call at FDR
+  0.05 with edgeR's current method. With the older method 6 had one. The pilot is too
+  small to show which method is better. csawpy warns about such designs. Matching R
+  does not prove a call right.
+- **Some csaw functions are missing**, such as local and control filters, weighted
+  region tests and annotation.
 
-The speed figure and the pilot are trial runs. They are not archived in the
+On NF-YA chromosome 19, csawpy and R call the same 158 of 716 windows and the same 56 of
+209 regions. In [196 checks against R](https://github.com/PyRverse/csawpy/blob/main/reference/quasi/README.md),
+two missed their limit, by less than edgeR's own change when samples are reordered.
+
+In one run on a busy machine, testing 100,000 windows in 8 samples took 24 seconds of
+CPU time and 0.4 GB of memory for two groups, and 55 seconds with a covariate. edgeR took
+24 and 44 seconds in an earlier run. These timings and the pilot are not archived in the
 repository.
+
+**The defaults have changed since version 0.1.0rc2.** That version used edgeR's older
+QL method and weighted TMM factors. `method="legacy"` and `tmm_factors(weighted=True)`
+give the old results.
 
 See [Coming from R](https://github.com/PyRverse/csawpy/blob/main/docs/coming-from-r.md)
 for every csaw function, and
@@ -49,43 +57,51 @@ python -m pip install csawpy==0.1.0rc2
 
 Python 3.11 or newer is required.
 
+The example needs the version in this repository, not 0.1.0rc2. It simulates counts in
+place of real ones.
+
 ```python
 import numpy as np
 import pandas as pd
 import csawpy as cs
 
-counts = np.array(
-    [
-        [50, 60, 120, 130],
-        [40, 45, 90, 95],
-        [100, 90, 95, 100],
-        [70, 75, 68, 72],
-        [30, 35, 32, 34],
-        [80, 85, 78, 83],
-    ]
-)
-windows = pd.DataFrame(
-    {
-        "chrom": ["chr1"] * 6,
-        "start": [0, 50, 500, 550, 1000, 1050],
-        "end": [150, 200, 650, 700, 1150, 1200],
-    }
-)
-design = np.column_stack([np.ones(4), [0, 0, 1, 1]])
-result = cs.analyze(
-    counts,
-    windows,
-    design,
-    contrast=[0, 1],
-    library_sizes=[1_000_000] * 4,
-    dispersion=0.1,
-)
-print(result.regions[["chrom", "start", "end", "PValue", "FDR"]])
-```
+# 5,000 windows in 3 control and 3 treated samples. Windows 100 to 119 change.
+rng = np.random.default_rng(1)
+names = ["c1", "c2", "c3", "t1", "t2", "t3"]
+windows = cs.sliding_windows({"chr1": 250_100}, width=150, spacing=50)
+mean = np.full((len(windows), 6), 2.0)
+mean[::20] = mean[1::20] = 30
+mean[100:120] = [20, 20, 20, 80, 80, 80]
+counts = pd.DataFrame(rng.negative_binomial(20, 20 / (20 + mean)), columns=names)
+bins = pd.DataFrame(rng.poisson(40, (50, 6)), columns=names)
+library_sizes = pd.Series(1_000_000, index=names)
 
-The example uses a supplied NB dispersion of 0.1 for illustration. Omitting it
-estimates a common Cox–Reid dispersion. Select an appropriate design, dispersion
-strategy, and abundance filter for the experiment before interpreting results.
+# Keep windows at 3 times the background or more.
+stat = cs.filter_windows_global(
+    counts,
+    bins,
+    library_sizes,
+    genome_rows=len(bins),
+    width=150,
+    background_width=5_000,
+    fragment_length=100,
+)
+keep = stat["filter"] > np.log2(3)
+
+design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=names)
+result = cs.analyze(
+    counts[keep],
+    windows[keep],
+    design,
+    coef="treated",
+    library_sizes=library_sizes,
+    norm_factors=pd.Series(cs.tmm_factors(bins, library_sizes), index=names),
+    merge_gap=100,
+    max_width=5_000,
+)
+columns = ["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]
+print(result.regions.sort_values("PValue")[columns].head())
+```
 
 ## Count reads from BAM files
 
@@ -93,25 +109,45 @@ The files must be sorted by coordinate and indexed. No other program is needed, 
 system. This is newer than version 0.1.0rc2.
 
 ```python
+import numpy as np
+import pandas as pd
 import csawpy as cs
 
 files = {
-    "control-1": "control-1.bam",
-    "control-2": "control-2.bam",
-    "treated-1": "treated-1.bam",
-    "treated-2": "treated-2.bam",
+    f"{group}-{i}": f"{group}-{i}.bam"
+    for group in ("control", "treated")
+    for i in (1, 2, 3)
 }
 param = cs.ReadParam(minq=20, dedup=True)
 data = cs.window_counts(files, width=150, ext=110, param=param)
-background = cs.window_counts(files, width=10_000, bin=True, param=param)
-factors = cs.tmm_factors(background.counts, library_sizes=background.library_sizes)
-result = cs.analyze(
+bins = cs.window_counts(
+    files, width=10_000, bin=True, filter=0, partial=True, param=param
+)
+
+# Keep windows at 3 times the background or more.
+stat = cs.filter_windows_global(
     data.counts,
-    data.windows,
-    design=[[1, 0], [1, 0], [1, 1], [1, 1]],
-    contrast=[0, 1],
+    bins.counts,
+    data.library_sizes,
+    genome_rows=len(bins.counts),
+    width=150,
+    background_width=10_000,
+    fragment_length=110,
+    background_fragment_length=1,
+)
+keep = (stat["filter"] > np.log2(3)).to_numpy()
+
+factors = cs.tmm_factors(bins.counts, bins.library_sizes)
+design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=list(files))
+result = cs.analyze(
+    data.counts[keep],
+    data.windows[keep],
+    design,
+    coef="treated",
     library_sizes=data.library_sizes,
-    norm_factors=factors,
+    norm_factors=pd.Series(factors, index=list(files)),
+    merge_gap=100,
+    max_width=5_000,
 )
 ```
 
@@ -129,12 +165,15 @@ Damaged or incomplete files raise an error.
 1. Count reads with `window_counts`. Or supply mapped, filtered fragments as BED-style
    `chrom/start/end` DataFrames and count overlaps with `count_windows`, or supply
    prepared window counts.
-2. Compute `tmm_factors` on background bins and pass the resulting factors with
-   mapped-fragment library sizes. Counts in overlapping windows do not sum to a
-   library size. `filter_windows` provides a simple CPM filter.
-3. Call `test_windows` or `analyze` with a numeric design and one contrast.
-4. Merge **all tested windows** by location and combine their evidence using
-   Simes, then BH across regions. Clustering only significant windows is invalid.
+2. Keep windows above the background with `filter_windows_global`. It needs counts in
+   large bins. For bins in which each read was counted once, as `window_counts(bin=True)`
+   and csaw do, set `background_fragment_length=1`. `filter_windows` is a simple CPM rule
+   and not a csaw filter.
+3. Compute `tmm_factors` on the bins, or `norm_offsets` on the kept windows if log
+   ratios change with abundance. Pass mapped-fragment library sizes. Counts in
+   overlapping windows do not sum to a library size.
+4. Call `analyze`, or `test_windows` and then `merge_results`. Merge **all tested
+   windows** by location. Merging only significant windows is invalid.
 
 Coordinates are zero-based, half-open. Counts have windows in rows and samples
 in columns. `region_ids` correspond to input window order, including unsorted
@@ -151,15 +190,17 @@ it uses every input by position.**
 
 ## Statistical contract
 
-The QL implementation targets **edgeR's legacy mode**, with `robust=FALSE`,
-`abundance.trend=FALSE`, `prior.count=0`, and the Poisson lower bound enabled.
-This is a supported older model in current edgeR, not its v4 default. Log fold
-changes are unshrunk. Scalar or per-window NB dispersions are accepted; automatic
-estimation currently supplies a common dispersion only.
+The default test follows edgeR 4.10.7: `estimateDisp`, `glmQLFit(robust=TRUE)` and
+`glmQLFTest`. The dispersion is a common one from the most abundant windows, or given
+by the user. Log2 fold changes are shrunk with a prior count of 0.125.
 
-Current limitations include csaw global background filtering, robust/abundance-trended moderation, edgeR v4 adjusted
-deviances, tagwise dispersion estimation, multi-df tests, weighted regional
-tests, strand-aware merging, and max-width clustering. See
+`method="legacy"` targets edgeR with `legacy=TRUE`, `robust=FALSE`,
+`abundance.trend=FALSE`, `prior.count=0`, and the Poisson lower bound enabled. Its fold
+changes are not shrunk. It is slow: with an estimated dispersion, 1,000 windows took
+8 to 17 seconds.
+
+Neither method has observation weights, tagwise dispersions or tests against a minimum
+fold change. See
 [the support matrix](https://github.com/PyRverse/csawpy/blob/main/docs/support.md) and [validation](https://github.com/PyRverse/csawpy/blob/main/docs/validation.md).
 
 ## Development
@@ -171,13 +212,15 @@ python -m ruff check .
 python -m build
 python examples/quickstart.py
 python reference/compare.py
+python reference/quasi/compare.py results.csv
 ```
 
 Regenerate reference data with `Rscript reference/generate.R reference` in the
 pinned R environment described in `reference/provenance.json`. R is required
 only for regenerating reference outputs, not for ordinary testing or use.
 
-GNU GPL-3.0-only. Original method authors are credited in [NOTICE](https://github.com/PyRverse/csawpy/blob/main/NOTICE)
+GNU GPL-3.0-only. The files in `src/csawpy/_edger`, which use only edgeR, limma, locfit
+and R, are also offered under GPL-3.0-or-later. Original method authors are credited in [NOTICE](https://github.com/PyRverse/csawpy/blob/main/NOTICE)
 and [provenance](https://github.com/PyRverse/csawpy/blob/main/docs/provenance.md). PyRverse is independent of Bioconductor and
 the original package maintainers.
 

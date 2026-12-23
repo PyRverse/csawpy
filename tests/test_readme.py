@@ -24,7 +24,7 @@ def test_first_readme_example_runs(tmp_path):
 
 def test_readme_bam_example_runs(tmp_path):
     rng = np.random.default_rng(1)
-    for name in ("control-1", "control-2", "treated-1", "treated-2"):
+    for name in [f"{group}-{i}" for group in ("control", "treated") for i in (1, 2, 3)]:
         # Few windows have enough reads, which keeps the test fast.
         starts = np.sort(rng.integers(0, [2_000] * 300 + [40_000] * 100)).tolist()
         reads = [record(f"r{i}", 0, 0, s, 30, "50M") for i, s in enumerate(starts)]

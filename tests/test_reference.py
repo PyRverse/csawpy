@@ -14,7 +14,7 @@ REF = Path(__file__).resolve().parents[1] / "reference"
 def test_edgeR_legacy_ql_reference(case):
     data = json.loads((REF / f"{case}-input.json").read_text())
     expected = pd.read_csv(REF / f"{case}-expected.csv")
-    result = cs.test_windows(**data)
+    result = cs.test_windows(**data, method="legacy")
     for col in [
         "F",
         "PValue",
@@ -40,7 +40,7 @@ def test_reference_normalization_and_common_dispersion():
     data = json.loads((REF / "two-group-input.json").read_text())
     expected = json.loads((REF / "normalization.json").read_text())
     np.testing.assert_allclose(
-        cs.tmm_factors(data["counts"], data["library_sizes"]),
+        cs.tmm_factors(data["counts"], data["library_sizes"], weighted=True),
         expected["tmm"],
         rtol=1e-12,
     )

@@ -159,6 +159,7 @@ def job(path, name, dispersion=None):
         library_sizes=sizes,
         dispersion=dispersion,
         norm_factors=factors,
+        method="legacy",
     )
 
 
