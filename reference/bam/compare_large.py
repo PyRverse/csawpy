@@ -120,7 +120,20 @@ def main():
         "pandas": pd.__version__,
         "csaw": "1.46.0",
     }
-    summary = {"versions": versions, "sha256": config["sha256"], "cases": results}
+    # Settings go into the report with file names only.
+    calls = {
+        name: {
+            key: Path(value).name if key in ("discard", "regions") else value
+            for key, value in config["cases"][name].items()
+        }
+        for name in results
+    }
+    summary = {
+        "versions": versions,
+        "sha256": config["sha256"],
+        "calls": calls,
+        "cases": results,
+    }
     report.write_text(json.dumps(summary, indent=2) + "\n", newline="\n")
     passed = all(all(case["equal"].values()) for case in results.values())
     print("PASS" if passed else "FAIL")

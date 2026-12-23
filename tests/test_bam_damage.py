@@ -120,6 +120,16 @@ def test_empty_blocks_are_allowed(tmp_path):
     assert outcome(path) == expected
 
 
+@pytest.mark.parametrize("extra", [-1, 0, 1])
+def test_header_that_fills_a_block(tmp_path, extra):
+    """Offsets in a block have 16 bits, so its end is the start of the next block."""
+    expected = outcome(write_bam(tmp_path / "x.bam", CHROMS, reads()))
+    text = "@CO\t" + "x" * (65536 + extra - len(header(CHROMS, "")) - 4)
+    assert len(header(CHROMS, text)) == 65536 + extra
+    path = write_bam(tmp_path / "x.bam", CHROMS, reads(), 65536, text=text)
+    assert outcome(path) == expected
+
+
 @pytest.mark.parametrize("kind", ["bai", "csi"])
 @pytest.mark.parametrize("metadata", [True, False])
 def test_index_kinds(tmp_path, kind, metadata):

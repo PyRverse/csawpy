@@ -285,6 +285,8 @@ class BamFile:
             at += 8 + n_name
         if n_references < 0 or len(set(self.names)) != n_references:
             raise self.fail("malformed list of chromosomes in the header")
+        # If the header ends with its block, the first record is in the next one.
+        starts.append((len(data), file.tell()))
         offset, block = [item for item in starts if item[0] <= at][-1]
         self._first_record = block << 16 | (at - offset)
 

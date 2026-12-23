@@ -107,13 +107,10 @@ def write_bam(
     level=6,
     index="bai",
     metadata=True,
-    counts=None,
+    text="@HD\tVN:1.6\tSO:coordinate\n",
 ):
-    """Write encoded records in the given order, and an index that describes them.
-
-    ``counts`` replaces the numbers of reads in the index.
-    """
-    data = bytearray(header(chroms))
+    """Write encoded records in the given order, and an index that describes them."""
+    data = bytearray(header(chroms, text))
     ranges, unplaced = {}, 0
     for item in records:
         tid, _, _, _, _, _, flag = struct.unpack_from("<iiBBHHH", item, 4)
