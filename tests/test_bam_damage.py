@@ -25,6 +25,7 @@ from csawpy import _bam
 
 ROOT = Path(__file__).parents[1] / "reference" / "bam"
 CHROMS = {"chr1": 5000, "chr2": 3000, "chr3": 400}
+ONE = {"chr1": 5000}
 
 
 def reads(n=60, seed=1):
@@ -60,6 +61,19 @@ def blocks(data):
         size = struct.unpack_from("<H", data, starts[-1] + 16)[0] + 1
         starts.append(starts[-1] + size)
     return starts
+
+
+def write_blocks(path, *parts):
+    """Write a file with one block per part and return where each block starts."""
+    packed = [block(part) for part in parts]
+    path.write_bytes(b"".join(packed) + END_MARKER)
+    return np.cumsum([0, *map(len, packed)]).tolist()
+
+
+def write_index(path, *span, unplaced=0, metadata=True):
+    """Write an index for a file with one chromosome."""
+    encoded = index_bytes(ONE, [span], unplaced, metadata=metadata)
+    Path(f"{path}.bai").write_bytes(encoded)
 
 
 @pytest.fixture
@@ -216,6 +230,93 @@ def test_unsorted(tmp_path):
     path = write_bam(tmp_path / "x.bam", CHROMS, by_name, 500)
     with pytest.raises(cs.BamError):
         cs.window_counts(path)
+
+
+def test_unsorted_between_pieces(tmp_path, monkeypatch):
+    """Each piece is sorted, but the second one belongs before the first."""
+    parts = []
+    for start in (500, 100):
+        ends = (99, start, start + 40), (147, start + 40, start)
+        parts.append(
+            b"".join(
+                record(f"{start}-{i}", flag, 0, pos, 30, "20M", 0, mate)
+                for flag, pos, mate in ends
+                for i in range(10)
+            )
+        )
+    path = tmp_path / "x.bam"
+    starts = write_blocks(path, header(ONE), *parts)
+    write_index(path, starts[1] << 16, starts[3] << 16, 40, 0)
+    monkeypatch.setattr(_bam, "_PIECE", 1)
+    for count in (cs.get_pe_sizes, cs.window_counts):
+        with pytest.raises(cs.BamError, match="not sorted"):
+            count(path)
+
+
+def test_wrong_number_of_unplaced_reads(bam):
+    index = Path(f"{bam}.bai")
+    data = bytearray(index.read_bytes())
+    data[-8] += 5
+    index.write_bytes(bytes(data))
+    with pytest.raises(cs.BamError, match="lists 6 reads without a position"):
+        cs.get_pe_sizes(bam)
+
+
+def test_index_that_contradicts_itself(bam):
+    index = Path(f"{bam}.bai")
+    data = bytearray(index.read_bytes())
+    # The end of the first chromosome, in the metadata bin.
+    struct.pack_into("<Q", data, 52, struct.unpack_from("<Q", data, 52)[0] - 1)
+    index.write_bytes(bytes(data))
+    with pytest.raises(cs.BamError, match="positions disagree"):
+        cs.window_counts(bam)
+
+
+def test_index_that_ends_inside_a_record(tmp_path):
+    """The rest of the last read looks like a read without a position."""
+    path = tmp_path / "x.bam"
+    data = b"".join(record(f"r{i}", 0, 0, i, 30, "20M") for i in range(5))
+    starts = write_blocks(path, header(ONE), data)
+    stop = starts[1] << 16 | len(data) - 10
+    write_index(path, starts[1] << 16, stop, metadata=False)
+    with pytest.raises(cs.BamError, match="ends inside a record"):
+        cs.window_counts(path)
+
+
+def test_reads_after_the_last_chromosome(tmp_path):
+    path = tmp_path / "x.bam"
+    placed = record("a", 1 | 8 | 64, 0, 5, 30, "20M")
+    unplaced = record("b", 4, -1, -1, 0, "")
+    for data, reason in (
+        (unplaced + unplaced[:-1], "ends inside a record"),
+        (unplaced + placed, "not sorted"),
+    ):
+        starts = write_blocks(path, header(ONE), placed, data)
+        write_index(path, starts[1] << 16, starts[2] << 16, metadata=False)
+        with pytest.raises(cs.BamError, match=reason):
+            cs.get_pe_sizes(path)
+
+
+def test_stop_inside_a_block(bam):
+    """Reading up to a place that is not the start of a block must not run past it."""
+    starts = blocks(bam.read_bytes())
+    file = _bam.BamFile(bam)
+    with open(bam, "rb") as handle:
+        pieces = file._pieces(handle, starts[1] << 16, starts[3] - 5 << 16 | 1)
+        with pytest.raises(cs.BamError, match="no block at a stated position"):
+            list(pieces)
+
+
+def test_large_chromosomes_are_read_in_pieces(tmp_path):
+    """This uses the real limit, which bounds the memory for deep files."""
+    path = tmp_path / "x.bam"
+    records = [record(f"r{i}", 0, 0, i, 30, "300000M") for i in range(30)]
+    write_bam(path, {"chr1": 400000}, records)
+    pieces = [(len(data), len(at)) for data, at, _ in _bam.BamFile(path).records(0)]
+    sizes, counts = zip(*pieces, strict=True)
+    assert sum(counts) == 30
+    assert sum(sizes) > 13_000_000
+    assert max(sizes) < 5_000_000
 
 
 def test_other_formats(tmp_path):
