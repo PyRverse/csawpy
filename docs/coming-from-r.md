@@ -1,8 +1,9 @@
 # Coming from R
 
-This page compares csawpy with csaw 1.46.0 (Bioconductor 3.23). csawpy is an
-independent port. It covers a small part of csaw, and none of csaw's functions is
-covered completely.
+This page compares csawpy with csaw 1.46.0 (Bioconductor 3.23). BAM counting was also
+compared with 1.48.0 (Bioconductor 3.24). csawpy is an independent port and covers a
+small part of csaw. Two functions, `getPESizes` and `regionCounts`, are covered
+completely.
 
 - **supported**: same calculation and same defaults.
 - **different**: does the same job, but the defaults give other results.
@@ -153,7 +154,8 @@ shares no chromosome name with the windows, such as `1` against `chr1`. Names th
 match only in part are not reported. This check is also newer than 0.1.0rc2.
 `window_counts` and `region_counts` raise the same kind of error, and warn if the files
 list different chromosomes. If a chromosome used has another length in one of the files,
-they raise an error. csaw warns and uses the shorter length.
+they raise an error. csaw warns and uses the shorter length. Regions whose chromosomes
+are only left out by `restrict` get zero counts, as in csaw, with a warning.
 
 **Defaults.**
 

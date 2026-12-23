@@ -15,7 +15,7 @@ project's own rules. No independent statistician has reviewed them.
 | Rsamtools | 2.28.0 | 2.30.1 |
 
 Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
-**No comparison with 3.24 is in the repository yet.** Bioconductor 3.24 was
+**Only reading BAM files has also been compared with 3.24.** Bioconductor 3.24 was
 released on 2026-11-26. New statistical engines and file readers will be compared
 with it, and the 3.23 results stay as a second check. limma 4.0.1 changed its
 robust moderation, so the two releases can give different robust results.
@@ -59,14 +59,16 @@ another.
 | [NF-YA chromosome 19, first report](../reports/nfya/summary.md) | Pass | **Fail**: 19 deviances and 1 adjusted p-value | Not in the repository |
 | [NF-YA chromosome 19, after the fix](../reports/nfya-17/summary.md) | Pass | Pass, but neither language makes a call | Not in the repository |
 | [Correlated-window simulation](../reference/simulation/README.md) | Not a separate check | Pass | Not in the repository |
-| [Synthetic BAM files](../reference/bam/README.md) | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
-| [Large BAM files](../reports/bam/2026-12-23.md) | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Synthetic BAM files](../reference/bam/README.md), 3.23 and 3.24 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Large BAM files](../reports/bam/2026-12-23.md), 3.23 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Large BAM files](../reports/bam/2026-12-23-csaw-1.48.0.md), 3.24 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
 | [Windows with an empty group](../reference/determinant/README.md) | Not a separate check | **Fail**: 103 of 30,000 values, with no changed call | Not in the repository |
 
-These comparisons predate this page and were judged by the limits in
+The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
+them. The other comparisons predate this page and were judged by the limits in
 [validation.md](validation.md) and the [NF-YA protocol](nfya-protocol.md).
-They ran on Linux x86-64. The R results for the synthetic fixtures were made on
-Windows.
+All ran on Linux x86-64. The R results for the first row, the fixtures with prepared
+counts, were made on Windows. Those for the BAM files were made on Linux.
 
 ## Deliberate differences from R
 

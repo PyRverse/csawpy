@@ -31,9 +31,14 @@ in [release-0.1.0rc1.md](release-0.1.0rc1.md).
 `reference/bam/` holds six small synthetic BAM files with csaw's results for 57 count
 calls and 9 fragment length calls. `tests/test_bam_reference.py` requires equal windows,
 counts, library sizes, lengths and pairing numbers. `tests/test_bam_damage.py` cuts,
-changes and mislabels files. Each must give an error or the correct result.
-[Larger files](../reports/bam/2026-12-23.md) were compared separately, because they are not
-in the repository. See the [description and limits](../reference/bam/README.md).
+changes and mislabels files. Damage that can be seen must give an error, or else the
+correct result. A changed record in a block with a valid checksum can look like a real
+read. For those, the tests only require that nothing crashes or hangs.
+
+The fixtures come from csaw 1.46.0, and csaw 1.48.0 gives the same numbers. Larger files
+were compared separately with [1.46.0](../reports/bam/2026-12-23.md) and
+[1.48.0](../reports/bam/2026-12-23-csaw-1.48.0.md), because they are not in the
+repository. See the [description and limits](../reference/bam/README.md).
 
 ## Coordinate and membership check
 
