@@ -2,8 +2,9 @@
 
 Usage: python reference/deviance/effect.py SOURCE OUTPUT.csv [GENOME_DIR ...]
 
-SOURCE is grid, quasi, null or genome. Tests every data set with three deviances and
-writes one row for each data set and deviance, compared with the exact formula.
+SOURCE is grid, varying, quasi, null or genome. Tests every data set with three deviances
+and writes one row for each data set and deviance, compared with the exact formula. The
+columns that start with "constant" compare edgeR 4.10.7's series with the corrected one.
 GENOME_DIR is an R_DIR of reference/genome. See README.md.
 """
 
@@ -16,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 import csawpy as cs
+from csawpy import _statistics
 from csawpy._edger import nb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +78,47 @@ def grid():
                 yield name, rng.poisson(mu), x, 1e6 * scale, {"coef": 1}
 
 
+def varying():
+    """Make data sets whose working dispersion is far below the dispersion.
+
+    In the first ones the true dispersion falls with the count. In the others the
+    dispersion is given and lower than the true one of most windows. In the last one
+    eight windows have all their reads in one sample, each in another one.
+    """
+    groups = np.column_stack((np.ones(8), np.repeat([0, 1], 4)))
+    designs = {"groups": groups, "covariate": np.column_stack((groups, COVARIATE))}
+
+    def counts(rng, base, dispersion):
+        mu = np.repeat(base[:, None], 8, axis=1)
+        mu[:100, 4:] *= 2
+        d = np.broadcast_to(dispersion, base.shape)[:, None]
+        return rng.poisson(mu * rng.gamma(1 / d, d, mu.shape))
+
+    sizes = np.full(8, 1e6)
+    for design, x in designs.items():
+        for number in range(3):
+            for k, (low, slope, median) in enumerate(
+                ((2e-4, 10, 5_000), (3e-4, 30, 10_000), (5e-4, 100, 10_000))
+            ):
+                rng = np.random.default_rng([20261223, 1, len(x[0]), number, k])
+                base = rng.lognormal(np.log(median), 1.2, 1000)
+                y = counts(rng, base, low + slope / base)
+                name = f"falling {design} {median} {low:g}+{slope}/count {number}"
+                yield name, y, x, sizes, {"coef": 1}
+        for k, (mean, true, given) in enumerate(
+            ((3_000, 0.05, 0.002), (3_000, 0.0024, 3e-4), (30_000, 8e-4, 2e-4))
+        ):
+            rng = np.random.default_rng([20261223, 2, len(x[0]), k])
+            y = counts(rng, rng.exponential(mean, 1000), true)
+            name = f"given {design} {mean} {true:g} given {given:g}"
+            yield name, y, x, sizes, {"coef": 1, "dispersion": given}
+    rng = np.random.default_rng([20261223, 3])
+    y = counts(rng, rng.exponential(10_000, 1000), 1e-5)
+    y[500:508] = np.diag(np.full(8, 100_000))
+    options = {"coef": 1, "dispersion": 9e-5}
+    yield "one sample covariate", y, designs["covariate"], sizes, options
+
+
 def quasi_cases():
     from compare import columns, read
 
@@ -131,24 +174,43 @@ def far_fits(y, mean, dispersion, design):
 
 
 def test(y, design, library_sizes, options):
-    fits = []
+    """Return the results, the number of bad fits, their windows and the warned windows.
+
+    The windows of bad fits are None if a data set is so large that it was fitted in parts.
+    """
+    warned = []
+    warn = _statistics._warn_poor_series
+    fits, windows = [], np.zeros(len(y), dtype=bool)
+    whole = len(nb.blocks(*y.shape)) == 1
     fit = nb.fit
 
     def recorded(y, offset, dispersion, design, *args, **kwargs):
         out = fit(y, offset, dispersion, design, *args, **kwargs)
         if kwargs.get("finish", True):
             phi = nb._dispersions(dispersion, y.shape)
-            fits.append(int(far_fits(y, out[1], phi, design).sum()))
+            far = far_fits(y, out[1], phi, design)
+            fits.append(int(far.sum()))
+            if whole and len(far) == len(windows):
+                windows[far] = True
         return out
 
     nb.fit = recorded
+    _statistics._warn_poor_series = warned.append
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             table = cs.test_windows(y, design, library_sizes=library_sizes, **options)
     finally:
         nb.fit = fit
-    return table, sum(fits)
+        _statistics._warn_poor_series = warn
+    return table, sum(fits), windows if whole else None, warned[0]
+
+
+def compare(p, q):
+    """Return how far p-values q are from p, where either is above 1e-10."""
+    large = (p > 1e-10) | (q > 1e-10)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(large, q / p, 1)
 
 
 def rows(name, *data):
@@ -163,11 +225,26 @@ def rows(name, *data):
         return
     standard = found["exact"][0]
     p = standard.PValue.to_numpy()
-    for form, (table, far) in found.items():
+    for form, (table, far, far_windows, warned) in found.items():
         q = table.PValue.to_numpy()
-        large = (p > 1e-10) | (q > 1e-10)
-        with np.errstate(divide="ignore"):
-            change = np.abs(q[large] / p[large] - 1)
+        ratio = compare(p, q)
+        change = np.abs(ratio - 1)
+        working = table.dispersion / table.attrs["average_ql_dispersion"]
+        extra = {}
+        if form == "edgeR 4.10.7" and "corrected" in found:
+            other = found["corrected"][0]
+            constant = compare(other.PValue.to_numpy(), q)
+            extra = {
+                "constant_calls_changed": int(
+                    ((table.FDR <= 0.05) != (other.FDR <= 0.05)).sum()
+                ),
+                "constant_p_changed_1_percent": int(
+                    (np.abs(constant - 1) > 0.01).sum()
+                ),
+                "constant_largest_p_change": np.abs(constant - 1).max(),
+                "constant_times_too_large": constant.max(),
+                "constant_times_too_small": 1 / constant.min(),
+            }
         logs = table.filter(regex="^logFC") - standard.filter(regex="^logFC")
         yield {
             "data": name,
@@ -181,6 +258,19 @@ def rows(name, *data):
             "largest_p_change": change.max(initial=0),
             "largest_logFC_change": np.abs(logs.to_numpy()).max(),
             "far_fits": far,
+            "working_dispersion": working.min(),
+            "times_too_large": ratio.max(),
+            "times_too_small": np.divide(1, ratio.min()),
+            "warned": int(warned.sum()),
+            "not_warned_p_changed_1_percent": int((change[~warned] > 0.01).sum()),
+            "not_warned_largest_p_change": change[~warned].max(initial=0),
+            "not_warned_calls_changed": int(
+                ((table.FDR <= 0.05) != (standard.FDR <= 0.05))[~warned].sum()
+            ),
+            "not_warned_far_windows": None
+            if far_windows is None
+            else int((far_windows & ~warned).sum()),
+            **extra,
             "error": "",
         }
 
@@ -204,7 +294,7 @@ def genome_cases(folders):
 
 
 def main(source, output, *folders):
-    cases = {"grid": grid, "quasi": quasi_cases, "null": null_cases}
+    cases = {"grid": grid, "varying": varying, "quasi": quasi_cases, "null": null_cases}
     found = genome_cases(folders) if source == "genome" else cases[source]()
     result = []
     for name, *data in found:
