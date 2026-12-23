@@ -11,7 +11,7 @@ windows <- list(
     wide=list(width=150, ext=110),
     unextended=list(width=100, spacing=33, ext=NA, filter=4),
     final=list(width=100, ext=list(c(80, 151), 100), filter=4),
-    mixed=list(width=100, ext=c(NA, 151), filter=4),
+    mixed=list(width=100, ext=list(c(NA, 151), NA), filter=4),
     shift=list(width=100, shift=22, filter=0),
     # 60 windows at each chromosome end are cut short, each to another width.
     fine=list(width=300, spacing=5, filter=0))
@@ -39,7 +39,9 @@ for (pe in c("none", "both")) {
     }
     add(regionCounts(files, regions, param=param), background$bin, pe, "regions", "bin")
 }
-write_json(
+output <- gzfile("reference/filter/expected.json.gz", "wb")
+writeLines(toJSON(
     list(R=R.version$version.string, csaw="1.46.0", edgeR="4.10.7", cases=cases),
-    "reference/filter/expected.json", auto_unbox=TRUE, digits=NA)
+    auto_unbox=TRUE, digits=NA), output)
+close(output)
 cat(length(cases), "cases\n")

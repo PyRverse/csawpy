@@ -21,5 +21,9 @@ end.
 
 ## Files
 
-- `generate.R` writes `expected.json`: `Rscript --vanilla reference/filter/generate.R`
+- `generate.R` writes `expected.json.gz`: `Rscript --vanilla reference/filter/generate.R`
 - `tests/test_filter_counts.py` makes the comparison.
+
+## Result
+
+All 50 cases were within the limit when they were first compared.

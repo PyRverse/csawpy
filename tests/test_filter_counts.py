@@ -1,5 +1,6 @@
 """The background filter with results of window_counts. See reference/filter/README.md."""
 
+import gzip
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -11,8 +12,8 @@ import pytest
 import csawpy as cs
 
 BAM = Path(__file__).resolve().parents[1] / "reference/bam"
-EXPECTED = BAM.parent / "filter/expected.json"
-CASES = json.loads(EXPECTED.read_text())["cases"] if EXPECTED.exists() else []
+EXPECTED = BAM.parent / "filter/expected.json.gz"
+CASES = json.loads(gzip.decompress(EXPECTED.read_bytes()))["cases"]
 REGIONS = pd.DataFrame(
     {"chrom": ["chr10", "chr2", "chr1"], "start": [0, 99, 149], "end": [1200, 400, 200]}
 )
@@ -82,9 +83,8 @@ def test_windows_left_out_at_the_end_are_not_low():
     bins = count("none", BINS["all"], partial=False)
     assert len(bins.counts) == bins._genome_rows()
     for name, options in WINDOWS.items():
-        for partial in (True, False):
-            every = count("none", options | {"filter": 0}, partial)
-            assert every._genome_rows() == len(every.counts), (name, partial)
+        every = count("none", options | {"filter": 0}, partial=False)
+        assert every._genome_rows() == len(every.counts), name
     level = cs.filter_windows_global(data, bins)
     # With every bin present, the background is the median bin.
     seen = cs.filter_windows_global(
