@@ -36,7 +36,7 @@ These are all 53 functions exported by csaw 1.46.0.
 | `extractReads` | none | missing | |
 | `filterWindows` | none | missing | Defunct in csaw. `filter_windows` is a different filter |
 | `filterWindowsControl` | none | missing | |
-| `filterWindowsGlobal` | `filter_windows_global` | supported | Widths, fragment length and genome size are arguments, because there is no object to hold them |
+| `filterWindowsGlobal` | `filter_windows_global` | supported | Widths, fragment length and genome size are arguments, because there is no object to hold them. For bins counted by csaw, `background_fragment_length=1` is needed to get the same result |
 | `filterWindowsLocal` | none | missing | |
 | `filterWindowsProportion` | none | missing | |
 | `findMaxima` | none | missing | |
@@ -93,13 +93,20 @@ compares each window with the background in large bins.
 and `glmQLFTest`, as the csaw book does. On NF-YA chromosome 19 it calls the same 158 of
 716 windows as edgeR. Release 0.1.0rc2 used edgeR's older method, which is still there as
 `method="legacy"`. The two can differ a lot. In a trial on 2,111 NF-YA windows, edgeR
-called 329 windows with its current method and none with the older one. The trial is not
+called 317 windows with its current method and `robust=TRUE`, and none with the older one. The trial is not
 archived in the repository, and nobody knows which calls are correct.
 
 **Background bins.** csaw counts each read in one bin only, but counts a fragment in
 every window it touches. Pass `background_fragment_length=1` to
 `filter_windows_global` for bins counted that way. `count_windows` counts a fragment in
-every bin it touches, which is what the default assumes.
+every bin it touches, which is what the default assumes. The wrong choice gives no
+error: on NF-YA chromosome 19 it keeps 721 windows, not 716.
+
+**Supplied dispersions.** With `dispersion` given, `test_windows` computes abundances at
+a dispersion of 0.05, as edgeR does for a `DGEList` without estimated dispersions. After
+`estimateDisp`, edgeR keeps the abundances from there. Passing the trended dispersion to
+the test therefore gives p-values up to 2 percent away from
+`glmQLFit(y, design, dispersion=y$trended.dispersion)` in one simulated data set.
 
 **Input.** csaw reads BAM files and keeps the results in one object. csawpy takes
 fragments as DataFrames with `chrom`, `start` and `end`, and passes counts, design
@@ -124,6 +131,7 @@ they carry labels:
 - A contrast Series is matched to the design columns, and a dispersion Series to the
   window labels of counts.
 - An offsets DataFrame is matched to counts on both rows and columns.
+- Width Series in `filter_windows_global` are matched to the rows of the count tables.
 - `tmm_factors` returns a plain array in the order of its counts columns. Use
   `pd.Series(factors, index=counts.columns)` to keep the names.
 

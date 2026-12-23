@@ -101,6 +101,17 @@ On NF-YA, both languages keep 716 windows. Both call 158 windows with the robust
 method, 159 without it and 28 with loess offsets, and 56 of 209 regions. P-values agree
 within 6.7e-10.
 
+The agreement above holds for these files. In 2 of 12 further random designs with a
+covariate, where some windows had no counts in a whole group, p-values differed by up to
+1.4e-5 and 6.2e-5 relative, more than the limit here. No call changed. Those trials are not
+archived.
+
+The less common parts are checked by `tests/test_quasi.py` and are not among the 196
+checks. All were within their limits. Dispersion of the subset: 1.0e-10. Large means:
+p-values 6.2e-10, deviances 5.1e-11. In `capped`, edgeR stopped two full fits and one null
+fit among 300 windows. Its p-values for these three windows are 0.007, 0.17 and 0.078.
+With finished fits they are 0.34, 0.063 and 0.060. The other windows agree within 2.3e-6.
+
 The same NF-YA windows were used while trial code was developed, so they are not an
 independent test. Matching edgeR does not show that calls are right or that errors are
 controlled.
@@ -117,4 +128,5 @@ python reference/quasi/compare.py results.csv
 
 `BAM_DIR` holds the files listed in `reference/nfya/sha256.txt`. Two runs of
 `generate.R` gave identical files. `compare.py` exits with status 1 because of the two
-missed checks.
+missed checks. The tests fail if a miss grows beyond a fixed ceiling, 1e-5 relative for
+the p-value and 1e-6 absolute for the dispersion, or if a call changes.

@@ -27,6 +27,9 @@ New:
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and
   `BindingResult` has a `best` table.
+- Negative-binomial fits that edgeR stops before the maximum are finished, or raise an
+  error. P-values of such windows differ from edgeR. See
+  [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
   samples, where a pilot often gave false calls.
 - [Comparison with R](reference/quasi/README.md) on simulated data and NF-YA. Two of 196

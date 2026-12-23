@@ -105,7 +105,9 @@ print(result.regions.sort_values("PValue")[columns].head())
 1. Supply mapped, filtered fragments as BED-style `chrom/start/end` DataFrames
    and count overlaps with `count_windows`, or supply prepared window counts.
 2. Keep windows above the background with `filter_windows_global`. It needs counts in
-   large bins. `filter_windows` is a simple CPM rule and not a csaw filter.
+   large bins. For bins in which each read was counted once, as csaw does, set
+   `background_fragment_length=1`. `filter_windows` is a simple CPM rule and not a
+   csaw filter.
 3. Compute `tmm_factors` on the bins, or `norm_offsets` on the kept windows if log
    ratios change with abundance. Pass mapped-fragment library sizes. Counts in
    overlapping windows do not sum to a library size.

@@ -28,14 +28,16 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 | BAM I/O, annotation, plots | Deferred; preprocessed fragments/counts accepted |
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
-library sizes, and invalid p-values raise errors. Numerical nonconvergence raises
-an error rather than returning a successful-looking test. All-zero windows within
+library sizes, and invalid p-values raise errors. A negative-binomial
+fit that does not converge raises an error. Where edgeR stops after a fixed number of
+steps, csawpy finishes the fit with Newton's method. All-zero windows within
 an informative dataset have p=1; an entirely zero dataset cannot estimate the
 moderation prior and raises an error. Nonzero windows with no residual df produce
 a warning and must be inspected.
 
 The legacy common-dispersion optimizer uses all rows with at least five counts, with no
-systematic subset. The current method uses edgeR's subset from 20,000 rows.
+systematic subset. The current method uses the most abundant windows. From 20,000 of
+these, or roughly 400,000 windows in total, it takes edgeR's evenly spaced subset.
 
 ## Not included
 
@@ -62,6 +64,27 @@ slightly on rounding. In edgeR, reordering such windows moved p-values by up to 
 percent. For data without extra variation the QL dispersion is almost zero and poorly
 determined. Neither changed a call. csawpy rounds abundances to twelve decimals so that
 equal windows stay equal.
+
+Designs with a covariate can also be sensitive when a whole group has no counts in some
+windows. In 2 of 12 further random designs, p-values above 1e-10 differed from edgeR by up
+to 1.4e-5 and 6.2e-5 relative, with no changed call. In one of them edgeR itself moved as
+much when samples were reordered. In the other edgeR was stable and csawpy was not. These
+trials are not archived.
+
+### Fits that edgeR does not finish
+
+With a covariate or batch and a dispersion of about 0.5 or higher, or with offsets that differ
+a lot between samples, edgeR can stop a fit before the maximum. It then reports a
+deviance or coefficient that is not valid for that window, without a warning. csawpy
+finishes these fits, so its p-values can be very different there. In an
+[archived example](../reference/quasi/README.md) this concerned 3 of 300 windows, with
+p-values such as 0.34 in csawpy and 0.007 in edgeR. Such a window can also shift the other
+p-values slightly, by up to 0.1 percent in one trial. Dispersion estimates still use the
+unfinished fits, as in edgeR.
+
+The deviance formula of edgeR has a jump where mean times dispersion passes one million.
+A fit can stop at this jump, short of the maximum, in both languages. This was seen only
+with extreme simulated offsets.
 
 ### Few replicates
 
