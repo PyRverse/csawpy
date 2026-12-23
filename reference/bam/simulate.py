@@ -104,6 +104,16 @@ def paired_reads(rng, n):
             yield record(name + "u", 141, -1, -1, 0, "")
 
 
+def edge_reads():
+    """Mean lengths of 10.5 and 11.5, and reads of no length around an interval."""
+    for tid, lengths in ((0, (10, 11)), (1, (11, 12))):
+        for i, length in enumerate(lengths):
+            yield record(f"h{tid}{i}", 0, tid, 100 * i, 30, f"{length}M")
+    # The first interval on chr1 in discard.csv is 2-56. The next one starts at 85.
+    for pos in (1, 2, 55, 56):
+        yield record(f"z{pos}", 4, 3, pos, 0, "")
+
+
 def main():
     for name, seed, block_size, kind in (
         ("single-a", 1, 900, single_reads),
@@ -114,6 +124,8 @@ def main():
         rng = random.Random(seed)
         reads = sorted(kind(rng, 900), key=sort_key)
         write_bam(HERE / f"{name}.bam", CHROMS, reads, block_size, 9, index=None)
+
+    write_bam(HERE / "edges.bam", CHROMS, list(edge_reads()), 200, 9, index=None)
 
     rng = random.Random(5)
     rows = ["chrom,start,end"]

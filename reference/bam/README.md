@@ -17,7 +17,8 @@ zero-based, half-open intervals.
 The files include duplicates, secondary, supplementary and quality-failed reads,
 every CIGAR operation, unmapped reads placed at a position, missing mates, wrong mate
 fields, pairs on two chromosomes, pairs that start at one position, repeated read
-names and names of 254 characters. Two files use very small blocks, so that records
+names and names of 254 characters. `edges.bam` has reads of no length around a
+blacklisted interval, and mean read lengths that end in one half. Two files use very small blocks, so that records
 and pairs are split between them.
 
 ## Limits, set before the comparison

@@ -1,6 +1,8 @@
 {
   "discard.csv": "1f1950bf501fb18ac718bbc8123ab747f5d244a661f275488589f631822b19fb",
-  "expected.json": "aca3fe0687c070c4c5d567f1cb1b60c1782776d3f2f2afd060f5742bbe5ebe4a",
+  "edges.bam": "93626a7b07434e48e518a4d1d367f1c1d84b0fec898b20ab5579aa7078c6e63d",
+  "edges.bam.bai": "017bfd7bb20018dcd3e65cd1a651378e7d50587addbec368fce1fe610eeab97d",
+  "expected.json": "a787508a10f36fd091e44dfd9a3206f18c97e367d9653e6c7b1073a5ea29f5f1",
   "paired-a.bam": "cbb5b41ab44f2c6565b0e9b3ca678771ed74ba1d6b7a0da1933f3d14efec2dff",
   "paired-a.bam.bai": "6b8bec180abfb348665980d9866ee578ff0a7f82377a185d59bf49ac39dd20a6",
   "paired-b.bam": "de2dfac77951c5e76a7f751d44e9adffe2984c5aeeada464dccfab2e0ccf7e24",

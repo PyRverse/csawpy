@@ -28,7 +28,7 @@ in [release-0.1.0rc1.md](release-0.1.0rc1.md).
 
 ## Reading BAM files
 
-`reference/bam/` holds five small synthetic BAM files with csaw's results for 53 count
+`reference/bam/` holds six small synthetic BAM files with csaw's results for 57 count
 calls and 9 fragment length calls. `tests/test_bam_reference.py` requires equal windows,
 counts, library sizes, lengths and pairing numbers. `tests/test_bam_damage.py` cuts,
 changes and mislabels files. Each must give an error or the correct result.

@@ -32,6 +32,9 @@ PARAMS = {
     "short": {"pe": "both", "max_frag": 200},
     "long": {"pe": "both", "max_frag": 10**8},
     "pairs_restrict": {"pe": "both", "restrict": "chr10"},
+    "chr2": {"restrict": "chr2"},
+    "chr10": {"restrict": "chr10"},
+    "chr1_discard": {"restrict": "chr1", "discard": DISCARD},
     "pairs_all": {"pe": "both", "max_frag": 400, **STRICT},
 }
 WINDOWS = {
@@ -44,6 +47,7 @@ WINDOWS = {
     "final": {"width": 100, "ext": [80, 151], "final_ext": 100, "filter": 4},
     "final_mixed": {"width": 100, "ext": [None, 151], "final_ext": 33, "filter": 4},
     "bin": {"width": 100, "bin": True},
+    "small_bin": {"width": 7, "bin": True},
     "large_bin": {"width": 2000, "bin": True},
 }
 CASES = [
@@ -128,7 +132,7 @@ def test_cases_are_informative():
         and len(set(np.subtract(case["end"], case["start"]).tolist())) > 1
     ]
     assert len(cut) > 5
-    assert len(EXPECTED["cases"]) == 53
+    assert len(EXPECTED["cases"]) == 57
     for case in EXPECTED["sizes"]:
         diagnostics = case["diagnostics"]
         lost = "restrict" not in case["param"]
