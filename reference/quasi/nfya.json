@@ -1,0 +1,13 @@
+{
+  "library_sizes": [393800, 443942, 582740, 568611],
+  "norm_factors": [1.0059106415339862, 0.98446317052806531, 1.0086118487017977, 1.001191279446674],
+  "bins_in_genome": 6144,
+  "windows": 91525,
+  "kept": 716,
+  "calls_robust": 158,
+  "calls_default": 159,
+  "calls_offset": 28,
+  "regions": 209,
+  "region_calls": 56,
+  "regions_5000": 209
+}

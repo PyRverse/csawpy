@@ -68,7 +68,7 @@ def _leverages(mean, dispersion, design):
 def _adjust(y, mean, dispersion, average_ql, design):
     """Return the adjusted deviance, df and quasi-dispersion of each row."""
     dev, df = np.empty(len(y)), np.empty(len(y))
-    for i in nb.blocks(len(y)):
+    for i in nb.blocks(*y.shape):
         phi = nb._dispersions(nb.row_values(dispersion, i), y[i].shape)
         working = phi / average_ql
         alpha, kappa = deviance_weights(mean[i] / average_ql, phi)
@@ -96,7 +96,7 @@ def _average_ql(y, mean, dispersion, design, abundance):
 
 def _fit_blocks(y, offset, dispersion, design):
     mean, dev = np.empty(y.shape), np.empty(len(y))
-    for i in nb.blocks(len(y)):
+    for i in nb.blocks(*y.shape):
         phi = nb.row_values(dispersion, i)
         mean[i] = nb.fit(y[i], offset[i], phi, design)[1]
         dev[i] = nb.deviance(y[i], mean[i], phi)
@@ -181,7 +181,7 @@ def f_test(fitted, contrast=None, coef=None, *, prior_count=0.125):
         p = stats.f.sf(statistic, rank, total)
     p = np.where(statistic == 0, 1.0, p)
     change = np.empty((len(y), contrast.shape[1]))
-    for i in nb.blocks(len(y)):
+    for i in nb.blocks(*y.shape):
         values, shifted = nb.add_prior(y[i], offset[i], prior_count)
         coefficients = nb.fit(values, shifted, nb.row_values(phi, i), design)[0]
         change[i] = coefficients @ contrast / np.log(2)

@@ -13,13 +13,15 @@ from scipy import special
 from .numerics import CubicSpline, brent_minimum
 from .smooth import choose_span, local_mean
 
-BLOCK = 10_000
+# Counts handled at once. Larger blocks are faster and need more memory.
+BLOCK = 800_000
 _LOG2 = np.log(2)
 _GRID = np.linspace(-10, 10, 21)
 
 
-def blocks(n, size=BLOCK):
-    """Split ``n`` rows into slices, which bounds the memory for temporary arrays."""
+def blocks(rows, samples):
+    """Split rows into slices, which bounds the memory for temporary arrays."""
+    n, size = rows, -(-BLOCK // samples)
     return [slice(i, min(i + size, n)) for i in range(0, n, size)]
 
 
@@ -351,7 +353,7 @@ def average_log_cpm(y, offset, dispersion=0.05, prior=2.0):
     """
     out = np.empty(len(y))
     offset = _offsets(offset, y.shape)
-    for i in blocks(len(y)):
+    for i in blocks(*y.shape):
         values, shifted = add_prior(y[i], offset[i], prior)
         out[i] = fit_mean(values, shifted, row_values(dispersion, i))
     return np.round((out + np.log(1e6)) / _LOG2, 12)
@@ -381,7 +383,7 @@ def common_dispersion(y, offset, design, *, min_row_sum=5, subset=10_000):
     def objective(root):
         return -sum(
             adjusted_profile_likelihood(y[i], offset[i], root**4, design)[0].sum()
-            for i in blocks(len(y))
+            for i in blocks(*y.shape)
         )
 
     return float(brent_minimum(objective, 0.0, 4**0.25, 1e-5) ** 4)
@@ -403,7 +405,7 @@ def _likelihood_grid(y, offset, design):
     """
     out = np.zeros((len(y), len(_GRID)))
     empty = np.empty(y.shape, dtype=bool)
-    for i in blocks(len(y)):
+    for i in blocks(*y.shape):
         mean = fit(y[i], offset[i], 0.05, design)[1]
         empty[i] = (y[i] < 1e-4) & (mean < 1e-4)
     patterns, member = np.unique(empty, axis=0, return_inverse=True)
@@ -414,7 +416,7 @@ def _likelihood_grid(y, offset, design):
         reduced = design if kept.all() else _independent_columns(design[kept])
         if reduced.shape[0] == reduced.shape[1]:
             continue
-        for block in blocks(len(rows)):
+        for block in blocks(len(rows), y.shape[1]):
             i = np.ix_(rows[block], kept)
             counts, shifts, start = y[i], offset[i], None
             for j, value in enumerate(_GRID):

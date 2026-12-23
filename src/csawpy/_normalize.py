@@ -53,7 +53,7 @@ def _scaled_abundance(y, library_sizes, scale, prior_count):
     prior = prior_count * library_sizes / library_sizes.mean()
     offset = np.log(library_sizes + 2 * prior)
     out = np.empty(len(y))
-    for i in nb.blocks(len(y)):
+    for i in nb.blocks(*y.shape):
         out[i] = nb.fit_mean(y[i] + scale[i, None] * prior, offset, 0.05)
     out = (out - np.log(scale) + np.log(1e6)) / np.log(2)
     # Rounded like all abundances, so that equal rows tie.
@@ -80,6 +80,7 @@ def filter_windows_global(
     fragment_length=None,
     width=None,
     background_width=None,
+    background_fragment_length=None,
     prior_count=2.0,
     grid_points=21,
 ):
@@ -89,8 +90,10 @@ def filter_windows_global(
     samples. ``width`` and ``background_width`` are the widths of the windows and bins
     in bases, each one number or one per row. ``fragment_length`` is the length that
     reads were extended to, or the average fragment length. It matters because a
-    fragment is counted when any part of it touches a window. Give 1 if reads were
-    counted by one position. ``genome_rows`` is the number of bins in the whole genome,
+    fragment is counted when any part of it touches a window.
+    ``background_fragment_length`` is the same for the bins, and equals
+    ``fragment_length`` unless given. Set it to 1 if each read was counted in one bin
+    only, as csaw's ``windowCounts(bin=TRUE)`` does. ``genome_rows`` is the number of bins in the whole genome,
     including those left out of ``background`` for low counts: the sum over
     chromosomes of length / spacing, rounded up.
 
@@ -133,11 +136,14 @@ def filter_windows_global(
             raise ValueError(
                 "width, background_width and fragment_length are needed with background"
             )
-        if not _is_whole(fragment_length, 1):
-            raise ValueError("fragment_length must be a positive integer")
-        extra = fragment_length - 1
-        width = np.log(_widths(width, len(y), "width") + extra)
-        bin_width = _widths(background_width, len(bins), "background_width") + extra
+        if background_fragment_length is None:
+            background_fragment_length = fragment_length
+        for length in (fragment_length, background_fragment_length):
+            if not _is_whole(length, 1):
+                raise ValueError("fragment lengths must be positive integers")
+        width = np.log(_widths(width, len(y), "width") + fragment_length - 1)
+        bin_width = _widths(background_width, len(bins), "background_width")
+        bin_width = bin_width + background_fragment_length - 1
 
         def level_at(log_width):
             scaled = _scaled_abundance(
