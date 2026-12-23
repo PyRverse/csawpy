@@ -1,7 +1,16 @@
 """Native window-based differential binding with explicit statistical scope."""
 
+from ._bam import BamError
+from ._counting import (
+    PairSizes,
+    ReadCounts,
+    get_pe_sizes,
+    region_counts,
+    window_counts,
+)
 from ._intervals import WindowClusters, count_windows, sliding_windows
 from ._normalize import filter_windows_global, norm_offsets
+from ._reads import ReadParam
 from ._regions import (
     BindingResult,
     analyze,
@@ -20,7 +29,11 @@ from ._statistics import (
 
 __version__ = "0.1.0rc2"
 __all__ = [
+    "BamError",
     "BindingResult",
+    "PairSizes",
+    "ReadCounts",
+    "ReadParam",
     "WindowClusters",
     "analyze",
     "best_tests",
@@ -30,10 +43,13 @@ __all__ = [
     "estimate_dispersion_trend",
     "filter_windows",
     "filter_windows_global",
+    "get_pe_sizes",
     "merge_results",
     "merge_windows",
     "norm_offsets",
+    "region_counts",
     "sliding_windows",
     "test_windows",
     "tmm_factors",
+    "window_counts",
 ]

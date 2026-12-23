@@ -1,0 +1,278 @@
+{
+  "versions": {
+    "python": "3.11.18",
+    "platform": "Linux x86_64",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "csaw": [
+      "1.48.0"
+    ]
+  },
+  "sha256": {
+    "SRR074398.bam": "850483e807752425e0a749fce0c40e66ad4c88e2fbdb7ec054febedf9b301960",
+    "SRR074398.bam.bai": "dd3f0a1f6cac7fa9ed78aa725b67360ca8c9b9cd239fd4b398e72b3bd8c884bc",
+    "SRR074399.bam": "430bba160455cc3c61d8688ce529f7f2f3bd8360897fea972c3b69acac291e01",
+    "SRR074399.bam.bai": "8f5a3b63e2692ac6232fc62d5785fa2bb0f9942c85bedd89b6b8d9b257d183ee",
+    "SRR074417.bam": "29f5f08d224e5aa58f976d7567f6aa4a8d17e3db7ca312132aff88348e0b3fb7",
+    "SRR074417.bam.bai": "fcbc1dac88f1cec99eb6aa60a5584099f4c3c8b2b507d238fa96c3d3f2afab69",
+    "SRR074418.bam": "c7bdb6aeac5b07bbab39242dcee842d05a218128ec11e044ac13158693f346a7",
+    "SRR074418.bam.bai": "9bf73c8a942c3e56fa67dd248fae845ff3fe016ef555582e28045e2eaa8c2abf",
+    "mm-regions.bed": "a26c0aa3a0eecc9ea3049ccebbd18e8a37eff0501a5a5ff3711927d86b7797b7",
+    "mm-discard.bed": "9775cb319d8c7f2b91a6e6dde15077759eaa3033b90aab64726f2f806f650165"
+  },
+  "calls": {
+    "genome_windows": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "minq": 20,
+      "dedup": true,
+      "call": "windows",
+      "width": 150,
+      "spacing": 50,
+      "ext": 110
+    },
+    "genome_bins": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "minq": 20,
+      "dedup": true,
+      "call": "windows",
+      "width": 10000,
+      "bin": true
+    },
+    "genome_regions": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "minq": 20,
+      "dedup": true,
+      "call": "regions",
+      "regions": "mm-regions.bed",
+      "ext": 110
+    },
+    "chr19_all_windows": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "minq": 20,
+      "dedup": true,
+      "call": "windows",
+      "width": 150,
+      "spacing": 50,
+      "ext": 110,
+      "filter": 0,
+      "restrict": [
+        "chr19"
+      ]
+    },
+    "chr19_no_filters": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "call": "windows",
+      "width": 150,
+      "spacing": 50,
+      "ext": 110,
+      "filter": 0,
+      "restrict": [
+        "chr19"
+      ]
+    },
+    "chr19_discard_resized": {
+      "files": [
+        "SRR074398",
+        "SRR074399",
+        "SRR074417",
+        "SRR074418"
+      ],
+      "pe": "none",
+      "minq": 20,
+      "dedup": true,
+      "discard": "mm-discard.bed",
+      "call": "windows",
+      "width": 10,
+      "spacing": 50,
+      "shift": 5,
+      "ext": 200,
+      "final_ext": 101,
+      "filter": 0,
+      "restrict": [
+        "chr19"
+      ]
+    }
+  },
+  "cases": {
+    "genome_windows": {
+      "cpu_seconds": 149.0,
+      "elapsed_seconds": 149.0,
+      "peak_mb": 2119,
+      "rows": 13730010,
+      "fragments": [
+        14799759,
+        14773466,
+        17424949,
+        20386739
+      ],
+      "sum_of_counts": 178212940,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 13730010,
+        "cpu_seconds": 116,
+        "elapsed_seconds": 126,
+        "peak_mb": 2174
+      }
+    },
+    "genome_bins": {
+      "cpu_seconds": 160.4,
+      "elapsed_seconds": 160.5,
+      "peak_mb": 178,
+      "rows": 259359,
+      "fragments": [
+        14799759,
+        14773466,
+        17424949,
+        20386739
+      ],
+      "sum_of_counts": 67384913,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 259359,
+        "cpu_seconds": 95.8,
+        "elapsed_seconds": 96.1,
+        "peak_mb": 2174
+      }
+    },
+    "genome_regions": {
+      "cpu_seconds": 156.9,
+      "elapsed_seconds": 157.0,
+      "peak_mb": 175,
+      "rows": 105000,
+      "fragments": [
+        14799759,
+        14773466,
+        17424949,
+        20386739
+      ],
+      "sum_of_counts": 33975334,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 105000,
+        "cpu_seconds": 98.7,
+        "elapsed_seconds": 98.8,
+        "peak_mb": 2174
+      }
+    },
+    "chr19_all_windows": {
+      "cpu_seconds": 3.8,
+      "elapsed_seconds": 3.9,
+      "peak_mb": 396,
+      "rows": 1228632,
+      "fragments": [
+        318901,
+        302174,
+        406345,
+        481115
+      ],
+      "sum_of_counts": 7813912,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 1228632,
+        "cpu_seconds": 2.3,
+        "elapsed_seconds": 2.3,
+        "peak_mb": 2174
+      }
+    },
+    "chr19_no_filters": {
+      "cpu_seconds": 3.8,
+      "elapsed_seconds": 3.8,
+      "peak_mb": 395,
+      "rows": 1228632,
+      "fragments": [
+        440757,
+        486806,
+        630332,
+        618363
+      ],
+      "sum_of_counts": 11273498,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 1228632,
+        "cpu_seconds": 2.3,
+        "elapsed_seconds": 2.3,
+        "peak_mb": 2174
+      }
+    },
+    "chr19_discard_resized": {
+      "cpu_seconds": 3.7,
+      "elapsed_seconds": 3.7,
+      "peak_mb": 392,
+      "rows": 1228632,
+      "fragments": [
+        312429,
+        296143,
+        398310,
+        471411
+      ],
+      "sum_of_counts": 3252474,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "csaw": "1.48.0",
+        "rows": 1228632,
+        "cpu_seconds": 2.3,
+        "elapsed_seconds": 2.3,
+        "peak_mb": 2174
+      }
+    }
+  }
+}

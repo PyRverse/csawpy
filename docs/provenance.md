@@ -7,7 +7,7 @@ an "or later" grant, and the edgeR and limma terms, GPL (>= 2), permit version 3
 
 | Source | Pin / audited functions |
 | --- | --- |
-| [csaw](https://github.com/bioc/csaw/tree/ce50500871243747fae230c752dc2d4fec5093ee) | 1.46.0; mergeWindows, mergeResults, combineTests, getBestTest, normFactors, normOffsets, scaledAverage, filterWindowsGlobal |
+| [csaw](https://github.com/bioc/csaw/tree/ce50500871243747fae230c752dc2d4fec5093ee) | 1.46.0; mergeWindows, mergeResults, combineTests, getBestTest, normFactors, normOffsets, scaledAverage, filterWindowsGlobal; readParam, windowCounts, regionCounts, getPESizes and their internal functions for read extraction, pairing, resizing and counting (single_reads.cpp, pair_reads.cpp, intersector.cpp, get_rle_counts.cpp) |
 | [metapod](https://bioconductor.org/packages/metapod/) | 1.20.0, GPL-3; groupedSimes, groupedHolmMin, countGroupedDirection, summarizeGroupedDirection |
 | [edgeR](https://github.com/bioc/edgeR/tree/27ba7b39d819e68df2ecdea9f32a4b6039b2a0b5) | 4.10.7; calcNormFactors, dispCoxReid, estimateDisp, aveLogCPM, addPriorCount, mglmOneGroup, mglmLevenberg, glmQLFit, glmQLFTest, src/ql_weights.c |
 | [limma](https://bioconductor.org/packages/limma/) | 3.68.4; fitFDist and squeezeVar in legacy untrended mode, fitFDistUnequalDF1, loessFit, weightedLowess, chooseLowessSpan |
@@ -24,6 +24,11 @@ are adapted from csaw and metapod and are GPL-3.0-only, like the package.
 **Legacy method.** The NB log-link solver is a Python Fisher-scoring implementation
 with step halving. It does not copy edgeR's C optimizer. Numerical comparisons are
 scoped to the recorded fixtures and tolerances.
+
+The BAM reader (`_bam.py`) was written from the
+[SAM/BAM specification](https://samtools.github.io/hts-specs/). It contains no htslib or
+Samtools code. The counting and pairing rules follow csaw, but csaw's loops over single
+reads were replaced by operations on many reads at once.
 
 References:
 
@@ -50,6 +55,10 @@ versions and settings are recorded in `reference/provenance.json`; file hashes
 are in `reference/manifest.json`. The boundary fixtures (`reference/boundary/`)
 and the correlated-window simulation (`reference/simulation/`) are also
 synthetic and state the R and package versions they used.
+
+The BAM files in `reference/bam/` are synthetic. The large file comparison also uses the
+first part of ENCODE file [ENCFF763VOJ](https://www.encodeproject.org/files/ENCFF763VOJ/),
+a public paired-end ChIP-seq library. Only checksums and summary numbers are committed.
 
 The NF-YA benchmark uses public mouse ChIP-seq from GEO
 [GSE25532](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25532), as

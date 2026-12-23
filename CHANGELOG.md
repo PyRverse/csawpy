@@ -22,8 +22,7 @@ New:
 - `estimate_dispersion_trend`: common and trended dispersion as edgeR's `estimateDisp`.
 - `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged.
 - `norm_offsets`: csaw's loess offsets.
-- `merge_windows` can limit the width of regions with `max_width`, and is much faster
-  with many windows.
+- `merge_windows` can limit the width of regions with `max_width`.
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and
   `BindingResult` has a `best` table.
@@ -35,7 +34,15 @@ New:
 - [Comparison with R](reference/quasi/README.md) on simulated data and NF-YA. Two of 196
   checks missed their limits, by less than edgeR's own change when samples are
   reordered.
-
+- **BAM files can be read.** `window_counts` counts reads or fragments in sliding windows
+  or bins, `region_counts` counts them in given intervals, and `get_pe_sizes` returns
+  fragment lengths and pairing numbers. `ReadParam` has csaw's read filters. Single-end
+  and paired-end files work, sorted by coordinate and indexed. No other program or package
+  is needed. Counts equal csaw [1.46.0](reports/bam/2026-12-23.md) and
+  [1.48.0](reports/bam/2026-12-23-csaw-1.48.0.md) in every comparison.
+  Damaged, incomplete, unsorted or wrongly indexed files raise `BamError`.
+- `sliding_windows`, `count_windows` and `merge_windows` are faster for many windows. Their
+  results are unchanged.
 - **Labelled inputs are matched by name.** Design rows, library sizes, normalization
   factors, contrasts and per-window dispersions given as pandas objects are put in
   the order they belong in. Before, they were used by position, so a different order

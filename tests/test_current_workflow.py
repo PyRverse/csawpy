@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from test_vectorized_intervals import slow_merge
 
 import csawpy as cs
 from csawpy._edger import nb
-from csawpy._intervals import merge_windows as plain_merge
 
 DESIGN = np.column_stack((np.ones(6), np.repeat([0, 1], 3), [0, 1, 0, 1, 0, 1]))
 SAMPLES = [f"s{i}" for i in range(6)]
@@ -292,14 +292,17 @@ def random_windows(rng, n):
     )
 
 
-def test_merging_equals_the_earlier_implementation():
+def test_merging_equals_a_loop():
     rng = np.random.default_rng(2)
     for tol in (-10, 0, 5, 60):
         for n in (1, 2, 30, 120):
             windows = random_windows(rng, n)
-            found, expected = cs.merge_windows(windows, tol), plain_merge(windows, tol)
-            np.testing.assert_array_equal(found.ids, expected.ids)
-            pd.testing.assert_frame_equal(found.regions, expected.regions)
+            found, (ids, regions) = (
+                cs.merge_windows(windows, tol),
+                slow_merge(windows, tol),
+            )
+            np.testing.assert_array_equal(found.ids, ids)
+            pd.testing.assert_frame_equal(found.regions, regions)
 
 
 def test_maximum_width_splits_regions_in_equal_parts():

@@ -15,12 +15,15 @@ scientific review or genome-wide validation.
 csawpy is an independent port. The authors of csaw did not make or endorse it. It
 follows csaw 1.46.0 and edgeR 4.10.7 (Bioconductor 3.23).
 
-From window counts to region tables it follows the steps and defaults of the csaw
-guide: background filter, TMM factors or loess offsets, edgeR's current robust
-quasi-likelihood (QL) test, and region tables. It cannot replace csaw for a normal
+From BAM files to region tables it follows the steps and defaults of the csaw guide:
+counting in windows, background filter, TMM factors or loess offsets, edgeR's current
+robust quasi-likelihood (QL) test, and region tables. It cannot replace csaw for a normal
 analysis yet:
 
-- **It cannot read BAM files.** Fragments or counts must be prepared with another tool.
+- **Most of this is new.** It is not in version 0.1.0rc2. BAM counts equal csaw's in
+  [every comparison so far](https://github.com/PyRverse/csawpy/blob/main/reports/bam/2026-12-23.md),
+  but no whole-genome analysis has been compared from start to end. Duplicates must be
+  marked beforehand. CRAM is not supported.
 - **False positives are likely in small studies.** In a pilot with 50 simulated data
   sets of 2 against 2 samples and no true difference, 11 had at least one call at FDR
   0.05 with edgeR's current method. With the older method 6 had one. The pilot is too
@@ -100,14 +103,72 @@ columns = ["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]
 print(result.regions.sort_values("PValue")[columns].head())
 ```
 
+## Count reads from BAM files
+
+The files must be sorted by coordinate and indexed. No other program is needed, on any
+system. This is newer than version 0.1.0rc2.
+
+```python
+import numpy as np
+import pandas as pd
+import csawpy as cs
+
+files = {
+    f"{group}-{i}": f"{group}-{i}.bam"
+    for group in ("control", "treated")
+    for i in (1, 2, 3)
+}
+param = cs.ReadParam(minq=20, dedup=True)
+data = cs.window_counts(files, width=150, ext=110, param=param)
+bins = cs.window_counts(
+    files, width=10_000, bin=True, filter=0, partial=True, param=param
+)
+
+# Keep windows at 3 times the background or more.
+stat = cs.filter_windows_global(
+    data.counts,
+    bins.counts,
+    data.library_sizes,
+    genome_rows=len(bins.counts),
+    width=150,
+    background_width=10_000,
+    fragment_length=110,
+    background_fragment_length=1,
+)
+keep = (stat["filter"] > np.log2(3)).to_numpy()
+
+factors = cs.tmm_factors(bins.counts, bins.library_sizes)
+design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=list(files))
+result = cs.analyze(
+    data.counts[keep],
+    data.windows[keep],
+    design,
+    coef="treated",
+    library_sizes=data.library_sizes,
+    norm_factors=pd.Series(factors, index=list(files)),
+    merge_gap=100,
+    max_width=5_000,
+)
+```
+
+For paired-end data use `cs.ReadParam(pe="both", max_frag=400)`, which counts each pair
+as one fragment. `cs.get_pe_sizes("sample.bam")` returns the fragment lengths, to choose
+`max_frag`. `cs.region_counts` counts in regions of your own.
+
+Windows that a chromosome end cuts short are left out, unless `partial=True`. Without
+`minq`, unmapped reads placed next to their mate are counted, as in csaw. See
+[which reads count](https://github.com/PyRverse/csawpy/blob/main/docs/coming-from-r.md#main-differences).
+Damaged or incomplete files raise an error.
+
 ## Supported workflow
 
-1. Supply mapped, filtered fragments as BED-style `chrom/start/end` DataFrames
-   and count overlaps with `count_windows`, or supply prepared window counts.
+1. Count reads with `window_counts`. Or supply mapped, filtered fragments as BED-style
+   `chrom/start/end` DataFrames and count overlaps with `count_windows`, or supply
+   prepared window counts.
 2. Keep windows above the background with `filter_windows_global`. It needs counts in
-   large bins. For bins in which each read was counted once, as csaw does, set
-   `background_fragment_length=1`. `filter_windows` is a simple CPM rule and not a
-   csaw filter.
+   large bins. For bins in which each read was counted once, as `window_counts(bin=True)`
+   and csaw do, set `background_fragment_length=1`. `filter_windows` is a simple CPM rule
+   and not a csaw filter.
 3. Compute `tmm_factors` on the bins, or `norm_offsets` on the kept windows if log
    ratios change with abundance. Pass mapped-fragment library sizes. Counts in
    overlapping windows do not sum to a library size.

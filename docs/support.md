@@ -8,6 +8,8 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 
 | Operation | Status and boundary |
 | --- | --- |
+| Read BAM files | Sorted by coordinate, with a `.bai` or `.csi` index. Needs no other program or package. No CRAM and no remote files |
+| Windows, bins, regions and fragment lengths from BAM files | Implemented for single-end and paired-end reads, with csaw's filters; [exact comparison with csaw](../reports/bam/2026-12-23.md) |
 | Count fragment/window overlaps | Implemented, integer counts; BED half-open intervals; GenomicRanges reference checked |
 | Chromosome names | A sample with fragments but no chromosome name in common with the windows raises an error; an empty sample counts as zero |
 | Sample, coefficient and window labels | pandas labels are matched by name; different, duplicate or missing names raise an error; plain arrays are used by position |
@@ -25,7 +27,7 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 | Region tests | Unweighted Simes then BH, up and down counts, direction, representative and best window |
 | Few replicates | A warning for two or fewer residual degrees of freedom |
 | Tagwise dispersion, observation weights, minimum fold change tests | Not available |
-| BAM I/O, annotation, plots | Deferred; preprocessed fragments/counts accepted |
+| Annotation, plots | Deferred |
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
 library sizes, and invalid p-values raise errors. A negative-binomial
@@ -43,16 +45,44 @@ these, or roughly 400,000 windows in total, it takes edgeR's evenly spaced subse
 
 These are not in csawpy and are not claimed to match csaw or edgeR:
 
-- BAM or SAM reading, read extension, duplicate and MAPQ filtering, and
-  paired-end mate reconstruction. `reference/nfya/check.py` is optional
-  benchmark tooling that calls samtools, not package API.
-- Truncated windows at chromosome ends, which csaw windowCounts keeps.
+- Marking duplicates, SAM and CRAM files, and choosing the extension length from the
+  reads (csaw's `correlateReads`).
 - csaw `filterWindowsLocal`, `filterWindowsControl` and `filterWindowsProportion`.
 - Tagwise dispersion, observation weights, `glmLRT` and `glmTreat`.
 - Changes in edgeR 5 and limma 4. The reference versions are edgeR 4.10.7 and limma
   3.68.4.
 - Strand-aware or sign-aware merging and weighted regional tests.
-- Annotation, plotting, blacklists and genome-wide workflows.
+- Annotation, plotting and genome-wide workflows.
+
+## Reading BAM files
+
+Files must be sorted by coordinate and indexed. Chromosomes are read one after the
+other, and only the reads still waiting for their mate are kept, so memory does not grow
+with the number of reads. It grows with the number of windows, and with reads whose
+mate never appears. `get_pe_sizes` returns one length for each pair.
+
+Reading stops with an error in these cases, where csaw may return partial counts:
+
+- a damaged or cut file, including one cut exactly between two blocks. A file without the
+  end-of-file marker is refused, even if it is complete. csaw accepts such files;
+- a file that is not sorted, or a malformed header or record;
+- a missing index, or one that does not fit. Each chromosome used must start where the one
+  before it ends, and the number of reads must match the index. The age of the index is
+  not checked;
+- no chromosome name in common, or a name in `restrict` that a file does not have;
+- `pe="both"`, `"first"` or `"second"` for a file without paired reads.
+
+Only the chromosomes used are read, so damage elsewhere in a file is not reported.
+`get_pe_sizes` reads the whole file, as csaw does, because it reports the number of all
+reads.
+
+Mates are matched by a 128-bit hash of the read name, with position, strand and read
+number. Two names with the same hash at the same place would be confused. This is
+possible in theory and has not been seen.
+
+The reader runs on one thread. [Time and memory](../reports/bam/2026-12-23.md) were
+measured on Linux x86-64 only. One paired-end file with 43 million mapped reads took about
+four minutes of processor time and 250 MB, 1.8 times as long as csaw.
 
 ## Known limitations
 

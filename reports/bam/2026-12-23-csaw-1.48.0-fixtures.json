@@ -1,0 +1,27 @@
+{
+  "R": "4.6.1",
+  "packages": {
+    "csaw": "1.48.0",
+    "Rsamtools": "2.30.1",
+    "Rhtslib": "3.10.0",
+    "GenomicRanges": "1.66.0"
+  },
+  "fixtures": {
+    "csaw": "1.46.0",
+    "Rsamtools": "2.28.0",
+    "Rhtslib": "3.8.0",
+    "GenomicRanges": "1.64.0"
+  },
+  "sha256": {
+    "expected.json": "a787508a10f36fd091e44dfd9a3206f18c97e367d9653e6c7b1073a5ea29f5f1",
+    "other results": "4988117d56b177172b491b033c7cdf245b56b99fb2498c93185e5b30bb5ef635"
+  },
+  "cases": {
+    "calls": 57,
+    "different": []
+  },
+  "sizes": {
+    "calls": 9,
+    "different": []
+  }
+}

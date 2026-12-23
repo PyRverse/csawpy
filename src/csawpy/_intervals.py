@@ -22,7 +22,7 @@ def _intervals(value: pd.DataFrame) -> pd.DataFrame:
     if out.isna().any().any():
         raise ValueError("intervals cannot contain missing values")
     # Series.all() fails for empty tables with a "string" or categorical column.
-    if not all(isinstance(name, str) and name for name in out.chrom):
+    if not all(isinstance(name, str) and name for name in out.chrom.tolist()):
         raise ValueError("chromosome names must be nonempty strings")
     for col in ("start", "end"):
         raw = out[col].to_numpy()
@@ -61,14 +61,25 @@ def sliding_windows(
     ):
         raise ValueError("width and spacing must be positive integers")
     width, spacing = int(width), int(spacing)
-    rows = []
+    chroms, starts = [], []
     for chrom, size in chrom_sizes.items():
         if isinstance(size, bool) or int(size) != size or size < 0:
             raise ValueError("chromosome lengths must be nonnegative integers")
-        rows.extend(
-            (chrom, s, s + width) for s in range(0, int(size) - width + 1, int(spacing))
-        )
-    return _intervals(pd.DataFrame(rows, columns=["chrom", "start", "end"]))
+        start = np.arange(0, int(size) - width + 1, spacing, dtype=np.int64)
+        chroms += [chrom] * len(start)
+        starts.append(start)
+    if not chroms:
+        return _intervals(pd.DataFrame([], columns=["chrom", "start", "end"]))
+    start = np.concatenate(starts)
+    return _intervals(
+        pd.DataFrame({"chrom": chroms, "start": start, "end": start + width})
+    )
+
+
+def _by_chromosome(codes, n):
+    """Return a stable order by chromosome code and where each code starts in it."""
+    order = np.argsort(codes, kind="stable")
+    return order, np.searchsorted(codes[order], np.arange(n + 1))
 
 
 def count_windows(
@@ -88,7 +99,9 @@ def count_windows(
     if not fragments:
         raise ValueError("at least one sample of fragments is required")
     output = np.zeros((len(w), len(fragments)), dtype=np.int64)
-    chroms = pd.unique(w.chrom)
+    codes, chroms = pd.factorize(w.chrom.to_numpy(dtype=object))
+    order, limits = _by_chromosome(codes, len(chroms))
+    window_start, window_end = w.start.to_numpy()[order], w.end.to_numpy()[order]
     for j, (sample, f) in enumerate(fragments.items()):
         f = _intervals(f)
         if len(w) and len(f) and not f.chrom.isin(chroms).any():
@@ -98,14 +111,16 @@ def count_windows(
                 f"{few(chroms)}. If the names are right and the sample has no "
                 "fragments there, pass an empty table for it."
             )
-        for chrom in chroms:
-            mask = (w.chrom == chrom).to_numpy()
-            frag = f[f.chrom == chrom]
-            starts = np.sort(frag.start.to_numpy())
-            ends = np.sort(frag.end.to_numpy())
-            output[mask, j] = np.searchsorted(
-                starts, w.loc[mask, "end"], side="left"
-            ) - np.searchsorted(ends, w.loc[mask, "start"], side="right")
+        codes = pd.Index(chroms).get_indexer(f.chrom.to_numpy(dtype=object))
+        chosen, parts = _by_chromosome(codes, len(chroms))
+        fragment_start = f.start.to_numpy()[chosen]
+        fragment_end = f.end.to_numpy()[chosen]
+        for k in range(len(chroms)):
+            rows, own = slice(*limits[k : k + 2]), slice(*parts[k : k + 2])
+            starts, ends = np.sort(fragment_start[own]), np.sort(fragment_end[own])
+            output[order[rows], j] = np.searchsorted(
+                starts, window_end[rows], side="left"
+            ) - np.searchsorted(ends, window_start[rows], side="right")
     return pd.DataFrame(output, index=windows.index, columns=list(fragments))
 
 
@@ -113,37 +128,3 @@ def count_windows(
 class WindowClusters:
     ids: np.ndarray
     regions: pd.DataFrame
-
-
-def merge_windows(windows: pd.DataFrame, tol: int = 100) -> WindowClusters:
-    """Merge windows by adjacent gaps, independent of test p-values.
-
-    Within each chromosome, windows are sorted by start then end. A window joins
-    the current region when its start minus the end of the preceding sorted
-    window is at most ``tol``, as in csaw::mergeWindows. This is not single
-    linkage: a nested window can start a new gap inside the current span, so
-    reported regions may overlap. Region bounds span all member windows.
-
-    IDs are one-based and aligned to the original input order. Negative tolerance
-    requires overlap. Chromosomes retain their order of first appearance.
-    """
-    w = _intervals(windows)
-    if isinstance(tol, bool) or not np.isfinite(tol) or int(tol) != tol:
-        raise ValueError("tol must be a finite integer")
-    ids = np.zeros(len(w), dtype=int)
-    regions = []
-    for chrom in pd.unique(w.chrom):
-        idx = np.flatnonzero(w.chrom.to_numpy() == chrom)
-        order = idx[np.lexsort((w.end.to_numpy()[idx], w.start.to_numpy()[idx]))]
-        left = right = previous_end = None
-        for i in order:
-            start, end = int(w.iloc[i].start), int(w.iloc[i].end)
-            if previous_end is None or start - previous_end > tol:
-                regions.append([chrom, start, end])
-                left, right = start, end
-            else:
-                right = max(right, end)
-                regions[-1] = [chrom, left, right]
-            previous_end = end
-            ids[i] = len(regions)
-    return WindowClusters(ids, pd.DataFrame(regions, columns=["chrom", "start", "end"]))

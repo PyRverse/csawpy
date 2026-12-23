@@ -48,7 +48,9 @@ def merge_windows(windows, tol=100, max_width=None):
     if not len(w):
         empty = {"chrom": [], "start": [], "end": []}
         return WindowClusters(np.zeros(0, dtype=int), pd.DataFrame(empty, dtype=object))
-    chrom, names = pd.factorize(w.chrom)
+    # Coordinates are at most 2**53, so a larger tolerance changes nothing.
+    tol = max(min(int(tol), 2**60), -(2**60))
+    chrom, names = pd.factorize(w.chrom.to_numpy(dtype=object))
     order = np.lexsort((w.end, w.start, chrom))
     chrom = chrom[order]
     start, end = w.start.to_numpy()[order], w.end.to_numpy()[order]
