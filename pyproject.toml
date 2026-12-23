@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "csawpy"
-version = "0.1.0rc2"
+version = "0.2.0rc1"
 description = "Native Python window-based differential binding, inspired by csaw"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -303,8 +303,8 @@ def analyze(
     """Test already abundance-filtered windows and aggregate every tested window.
 
     ``options`` are passed to ``test_windows``: ``offsets``, ``coef``, ``method``,
-    ``robust``, ``abundance_trend`` and ``poisson_bound``. The default test is edgeR's
-    current robust method. See ``merge_results`` for the region tables.
+    ``robust``, ``abundance_trend``, ``poisson_bound`` and ``edger4_deviance``. The
+    default test is edgeR's current robust method. See ``merge_results`` for the region tables.
 
     Labelled inputs are matched by name, as in ``test_windows``. With plain counts, a
     dispersion Series or offsets DataFrame must have the same index as ``windows``, in

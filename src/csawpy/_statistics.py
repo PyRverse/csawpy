@@ -313,7 +313,9 @@ def estimate_dispersion(
     return float(result.x**4)
 
 
-def estimate_dispersion_trend(counts, design, library_sizes, *, norm_factors=None):
+def estimate_dispersion_trend(
+    counts, design, library_sizes, *, norm_factors=None, edger4_deviance=False
+):
     """Common and abundance-trended NB dispersions, as edgeR's estimateDisp.
 
     Return a DataFrame with the average log2 CPM and the trended dispersion of each
@@ -322,7 +324,8 @@ def estimate_dispersion_trend(counts, design, library_sizes, *, norm_factors=Non
     of variability and can be passed to ``test_windows``. The p-values then differ a
     little from edgeR's ``glmQLFit(y, design, dispersion=y$trended.dispersion)``, which
     keeps the abundances of ``estimateDisp``. See ``dispersion`` in ``test_windows``.
-    Labelled inputs are matched by sample name, as in ``test_windows``.
+    Labelled inputs are matched by sample name, as in ``test_windows``, which also
+    describes ``edger4_deviance``.
     """
     y = _counts(counts)
     design, library_sizes, norm_factors = match_samples(
@@ -330,13 +333,19 @@ def estimate_dispersion_trend(counts, design, library_sizes, *, norm_factors=Non
     )
     x = _design(design, y.shape[1])
     lib = _effective_sizes(library_sizes, norm_factors, y.shape[1])
-    common, abundance, trended = nb.estimate_dispersions(y, lib, np.log(lib), x)
+    common, abundance, trended = nb.estimate_dispersions(
+        y, lib, np.log(lib), x, cubic=_cubic(edger4_deviance)
+    )
     table = pd.DataFrame(
         {"logCPM": abundance, "dispersion": trended},
         index=counts.index if isinstance(counts, pd.DataFrame) else None,
     )
     table.attrs["common_dispersion"] = float(common)
     return table
+
+
+def _cubic(edger4_deviance):
+    return nb.CUBIC_EDGER_4 if edger4_deviance else nb.CUBIC
 
 
 def _effective_sizes(library_sizes, norm_factors, n):
@@ -448,6 +457,20 @@ def _warn_few_replicates(x):
     )
 
 
+def _warn_poor_series(poor):
+    if not poor.any():
+        return
+    warnings.warn(
+        "P-values can be badly wrong. The dispersion divided by the average QL "
+        f"dispersion is below 1e-4 and counts are large in {poor.sum()} of {len(poor)} "
+        "windows. edgeR's formula for the deviance, also used here, is inaccurate there, "
+        "and this can affect the other windows too. See 'Large counts at small working "
+        "dispersions' in docs/support.md.",
+        UserWarning,
+        stacklevel=_outside(),
+    )
+
+
 def test_windows(
     counts,
     design,
@@ -462,6 +485,7 @@ def test_windows(
     robust=None,
     abundance_trend=None,
     poisson_bound=None,
+    edger4_deviance=False,
 ):
     """Quasi-likelihood (QL) F-tests for each window.
 
@@ -485,8 +509,16 @@ def test_windows(
     ``poisson_bound`` applies to the legacy method and is on by
     default. All-zero windows receive p=1; failed numerical fits raise an error.
 
+    ``edger4_deviance=True`` repeats a mistake of edgeR 4.10.7 in the deviance, which
+    edgeR 5.0.1 corrected. It matters only where the ``dispersion`` column divided by
+    ``attrs["average_ql_dispersion"]`` is below 1e-4. The option is for exact
+    comparisons with edgeR 4 and applies to the current method.
+
     A UserWarning is given for two or fewer residual degrees of freedom, such as 2
-    against 2 samples.
+    against 2 samples. Another one is given if, at any step, the dispersion divided
+    by the average QL dispersion is below 1e-4 but its product with the largest count of
+    a window is above 0.1. P-values can then be badly wrong with either deviance, as in
+    edgeR.
 
     Labels are matched by name and put in the order of ``counts``: the index of a
     design DataFrame and of library_sizes and norm_factors Series against the
@@ -507,6 +539,8 @@ def test_windows(
         )
     if method == "ql" and poisson_bound:
         raise ValueError('poisson_bound applies only to method="legacy"')
+    if method == "legacy" and edger4_deviance:
+        raise ValueError('edger4_deviance applies only to method="ql"')
     if offsets is not None and norm_factors is not None:
         raise ValueError("give either offsets or norm_factors")
     if (contrast is None) == (coef is None):
@@ -557,6 +591,7 @@ def test_windows(
             dispersion,
             robust is None or robust,
             abundance_trend is None or abundance_trend,
+            _cubic(edger4_deviance),
         )
     if isinstance(counts, pd.DataFrame):
         table.index = counts.index
@@ -569,10 +604,22 @@ test_windows.__test__ = False
 
 
 def _current_tests(
-    y, x, c, positions, names, lib, offset, dispersion, robust, abundance_trend
+    y,
+    x,
+    c,
+    positions,
+    names,
+    lib,
+    offset,
+    dispersion,
+    robust,
+    abundance_trend,
+    cubic,
 ):
     if dispersion is None:
-        common, abundance, _ = nb.estimate_dispersions(y, lib, offset, x, trend=False)
+        common, abundance, _ = nb.estimate_dispersions(
+            y, lib, offset, x, trend=False, cubic=cubic
+        )
     else:
         abundance = nb.average_log_cpm(y, np.log(lib))
     fitted = quasi.fit(
@@ -583,10 +630,12 @@ def _current_tests(
         dispersion=dispersion,
         robust=robust,
         abundance_trend=abundance_trend,
+        cubic=cubic,
     )
     change, statistic, rank, total, p = quasi.f_test(
         fitted, None if positions is not None else c, positions
     )
+    _warn_poor_series(fitted.poor_series)
     labels = ["logFC"] if len(names) == 1 else [f"logFC.{name}" for name in names]
     table = pd.DataFrame(dict(zip(labels, change.T, strict=True)))
     table = table.assign(

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0rc1 (not yet released)
+
+Evidence, known failures and limits are on the [release page](docs/release-0.2.0rc1.md).
 
 **Changed defaults. Results of `test_windows`, `analyze` and `tmm_factors` differ from
 0.1.0rc2 unless the old options are named.**
@@ -30,8 +32,16 @@ New:
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and
   `BindingResult` has a `best` table.
+- The current method uses the right value of a constant in the deviance that edgeR 4.10.7 has
+  wrong and edgeR 5.0.1 corrected. It matters only for windows with hundreds of reads or
+  more, if the dispersion divided by the average QL dispersion is below 1e-4.
+  `edger4_deviance=True` gives the numbers of edgeR 4.10.7. See
+  [the study](reference/deviance/README.md).
+- A `UserWarning` for large counts under the same condition. P-values can be badly wrong
+  there with either constant, as in edgeR. See
+  [support](docs/support.md#large-counts-at-small-working-dispersions).
 - Negative-binomial fits that edgeR stops before the maximum are finished, or raise an
-  error. P-values of such windows differ from edgeR. See
+  error, except in the case above. P-values of such windows differ from edgeR. See
   [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
   samples. In a [simulation without true differences](reports/null/2026-12-23.md) up to 12
@@ -66,8 +76,9 @@ New:
   count as zero. They raised a `TypeError` before.
 - pytest no longer collects `test_windows` when a test file imports it.
 - New pages: [Coming from R](docs/coming-from-r.md) and
-  [How results are judged against R](docs/acceptance.md). The README lists the main
-  limits near the top.
+  [How results are judged against R](docs/acceptance.md). The README is shorter and lists
+  what is missing near the top. Notes for developers moved to
+  [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 0.1.0rc2
 

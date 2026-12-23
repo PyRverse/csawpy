@@ -5,7 +5,7 @@ weighted TMM, legacy nonrobust untrended edgeR QL tests and unweighted
 Simes/BH region tests, compared with R 4.6.1, csaw 1.46.0, edgeR 4.10.7 and
 limma 3.68.4. It is not tagged or published. Publishing artifacts is a
 separate maintainer decision. Features outside this scope are listed in the
-[support matrix](support.md#outside-the-release-scope).
+[support matrix](support.md#not-included).
 
 ## Prerequisites
 
@@ -36,7 +36,7 @@ problem.
   Simes/BH and decisions agree. Neither language calls a window or region at
   0.05 (closest margins 0.0127 and 0.0669), so decision parity is weakly
   tested. Maintainer scope decision, 2026-12-17: documented
-  [limitation](support.md#nf-ya-chr19-window-statistics), no runtime change.
+  [limitation](support.md#estimated-dispersion-with-empty-groups-legacy-method), no runtime change.
 - **Truncated windows (#1), intended difference.** csaw windowCounts keeps
   windows truncated at chromosome ends. csawpy omits them. The R fixture
   requires the dropped set to be exactly the seven R windows narrower than
@@ -54,7 +54,7 @@ problem.
 - **Deliberate scope limits.** BAM reading, csaw background filters, current
   edgeR default QL, robust or trended moderation, weights, strand-aware or
   maximum-width merging and weighted regional tests are excluded. See the
-  [support matrix](support.md#outside-the-release-scope).
+  [support matrix](support.md#not-included).
 
 ## Verification
 

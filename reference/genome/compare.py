@@ -199,6 +199,7 @@ def main():
             pd.DataFrame(settings["design"], index=samples),
             settings["contrast"],
             library_sizes=r.ints("totals"),
+            edger4_deviance=True,
             **scaling,
         )
     p = r.floats("tests.PValue")

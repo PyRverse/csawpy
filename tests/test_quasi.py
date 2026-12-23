@@ -1,4 +1,7 @@
-"""Compare the current workflow with R. Limits are in reference/quasi/README.md."""
+"""Compare the current workflow with R. Limits are in reference/quasi/README.md.
+
+The R results come from edgeR 4.10.7, so the tests ask for its deviance.
+"""
 
 import gzip
 import json
@@ -52,6 +55,7 @@ def run(name, **options):
             columns(table, "y"),
             np.array(case["design"], dtype=float),
             library_sizes=case["library_sizes"],
+            edger4_deviance=True,
             **test,
             **options,
         )
@@ -127,7 +131,10 @@ def test_dispersions_match_edgeR(name):
 def test_trended_dispersions_match_edgeR(name):
     case, table = CASES[name], read(name)
     trend = cs.estimate_dispersion_trend(
-        columns(table, "y"), np.array(case["design"]), case["library_sizes"]
+        columns(table, "y"),
+        np.array(case["design"]),
+        case["library_sizes"],
+        edger4_deviance=True,
     )
     limit = 1e-4 if name == "poisson" else 1e-6
     np.testing.assert_allclose(trend.dispersion, table.trend, rtol=limit)
@@ -156,7 +163,9 @@ def test_common_dispersion_of_many_windows_matches_edgeR():
     assert y.sum() == expected["sum"]
     offset = np.log(expected["library_sizes"])
     design = np.column_stack((np.ones(6), np.repeat([0, 1], 3)))
-    found = nb.common_dispersion(y.astype(float), offset, design)
+    found = nb.common_dispersion(
+        y.astype(float), offset, design, cubic=nb.CUBIC_EDGER_4
+    )
     np.testing.assert_allclose(found, expected["dispersion"], rtol=1e-6)
     assert abs(expected["all_rows"] / expected["dispersion"] - 1) > 1e-4
 
@@ -170,6 +179,7 @@ def test_large_means_match_edgeR(name):
         coef=1,
         library_sizes=expected["library_sizes"],
         dispersion=expected["dispersion"],
+        edger4_deviance=True,
     )
     check_p(found.PValue, expected["p"])
     np.testing.assert_allclose(found.logFC, expected["logFC"], rtol=0, atol=1e-6)
@@ -187,8 +197,8 @@ def test_fits_that_edgeR_stops_are_finished():
     finished = np.ones(len(y), dtype=bool)
     for part, x in (("full", design), ("null", np.delete(design, 1, axis=1))):
         record = expected[part]
-        mean = nb.fit(y, np.log(lib), phi, x)[1]
-        found = nb.deviance(y, mean, phi)
+        mean = nb.fit(y, np.log(lib), phi, x, cubic=nb.CUBIC_EDGER_4)[1]
+        found = nb.deviance(y, mean, phi, nb.CUBIC_EDGER_4)
         i, others = record["stopped"], np.ones(len(y), dtype=bool)
         others[i] = finished[i] = False
         assert len(i)
@@ -198,7 +208,9 @@ def test_fits_that_edgeR_stops_are_finished():
         # At the maximum the score is zero.
         score = ((y - mean) / (1 + phi * mean))[i] @ x
         np.testing.assert_allclose(score, 0, atol=1e-4)
-    table = cs.test_windows(y, design, coef=1, library_sizes=lib, dispersion=2)
+    table = cs.test_windows(
+        y, design, coef=1, library_sizes=lib, dispersion=2, edger4_deviance=True
+    )
     average = table.attrs["average_ql_dispersion"]
     np.testing.assert_allclose(average, expected["average_ql"], rtol=1e-4)
     p = np.array(expected["p"])
@@ -330,7 +342,7 @@ def nfya():
     keep = (stat["filter"] > np.log2(3)).to_numpy()
     kept = windows[keep].reset_index(drop=True).assign(chrom="chr19")
     design = np.column_stack((np.ones(4), [0, 0, 1, 1]))
-    common = dict(coef=1, library_sizes=lib)
+    common = dict(coef=1, library_sizes=lib, edger4_deviance=True)
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", "Only .* residual")
         factors = cs.tmm_factors(bins, lib)

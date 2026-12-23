@@ -16,9 +16,11 @@ project's own rules. No independent statistician has reviewed them.
 
 Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
 **Only reading BAM files and three whole-genome analyses have also been compared with
-3.24**, which was released on 2026-11-26. The current QL method follows edgeR 4.10.7 and
-limma 3.68.4 from 3.23. limma 4.0.1 changed its robust moderation and edgeR 5.0.1 the
-dispersion of large QL fits, so the two releases can give
+3.24**, which was released on 2026-11-26, and the deviance at small dispersions with its
+edgeR 5.0.1. The current QL method follows edgeR 4.10.7 and limma 3.68.4 from 3.23, except
+for one constant that edgeR 5.0.1 [corrected](../reference/deviance/README.md). limma 4.0.1
+changed its robust moderation and edgeR 5.0.1 the dispersion of large QL fits, so the two
+releases can give
 [different results](../reports/genome/2026-12-23-csaw-1.48.0.md). The 3.23 results stay as
 a second check.
 
@@ -72,6 +74,7 @@ another.
 | [Whole genomes from BAM files](../reports/genome/2026-12-23.md), 3 studies, 3.23 | Pass | Pass, no call differs | No call changes. For p-values, 2.1e-9 at most, less than the largest Python differences |
 | [Whole genomes from BAM files](../reports/genome/2026-12-23-csaw-1.48.0.md), 3 studies, 3.24 | **Fail** for H3K9ac and K562 | **Fail** for H3K9ac, with 341 calls that differ, and for K562, with none | No call changes, but in H3K9ac a p-value of R 3.24 moves by up to 0.35 percent. Python differs by far more. The cause is known: edgeR 5 and limma 4 differ from 3.23 |
 | [Data without true differences](../reports/null/2026-12-23.md), 750 simulated data sets | Not a separate check | **Fail**: p-values in 3 data sets, with no changed call | In these three, R moves by up to 1.6e-6 with samples reordered, and by up to 3.4e-5 if its dispersion changes by 1e-10 or less |
+| [Deviance at small dispersions](../reference/deviance/README.md), 3 simulated data sets, edgeR 4.10.7 and 5.0.1 | Pass | Pass, 48 of 48 checks | Not in the repository |
 | [Background filter from window counts](../reference/filter/README.md) | Pass | Not a test of calls | Not in the repository |
 
 The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
@@ -94,6 +97,8 @@ a missing feature. Different defaults are listed in
 | Dispersion rows, legacy method | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
 | Abundances | Rounded to twelve decimals in the current method, so that windows with equal counts tie on every machine | Not rounded. Ties can depend on the order of the samples |
 | Fits stopped at the step limit | Finished with Newton's method in the current method, or an error. Dispersion estimates keep edgeR's unfinished fits | Stops after 250 steps, or 50 for a design of separate groups, and then uses a deviance or coefficient that is not valid for the window |
+| Constant of the deviance | The right value, as in edgeR 5.0.1. `edger4_deviance=True` gives the other one | edgeR 4.10.7 divides whole numbers and gets 0 in place of 2/3. This [matters](../reference/deviance/README.md) only if the dispersion divided by the average QL dispersion is below 1e-4 |
+| Large counts at such small dispersions | A warning, because [p-values can be badly wrong](support.md#large-counts-at-small-working-dispersions) in both | No warning |
 | Few replicates | A warning for two or fewer residual degrees of freedom | No warning |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
 | Order of BAM counts | Chromosomes in the order of the first file's header | Sorted by name, depending on the locale |

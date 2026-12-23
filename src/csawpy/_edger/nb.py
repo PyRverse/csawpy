@@ -3,6 +3,7 @@
 
 Adapted from edgeR 4.10.7 (GPL >= 2): glm.c, compute_nbdev.c, compute_apl.c,
 add_prior_count.c, compute_cpm.c, estimateDisp.R, dispCoxReid.R and systematicSubset.R.
+One constant of the deviance is that of edgeR 5.0.1, see CUBIC.
 The solvers keep edgeR's starting values, damping and stopping rules, because results
 near a boundary depend on them. edgeR gives up after a fixed number of steps; the few
 rows left then are finished here by Newton's method.
@@ -18,6 +19,13 @@ from .smooth import choose_span, local_mean
 BLOCK = 800_000
 _LOG2 = np.log(2)
 _GRID = np.linspace(-10, 10, 21)
+# Below this dispersion the deviance is computed with a short series. The quasi-likelihood
+# test passes the dispersion divided by the average quasi-dispersion.
+SERIES_LIMIT = 1e-4
+# Factor of the last term in this series. edgeR 4.10.7 writes 2/3 in whole numbers, which
+# gives 0. edgeR 5.0.1 has the right value.
+CUBIC = 2 / 3
+CUBIC_EDGER_4 = 0.0
 
 
 def blocks(rows, samples):
@@ -43,18 +51,20 @@ def _dispersions(dispersion, shape):
     return np.broadcast_to(dispersion, shape)
 
 
-def unit_deviance(y, mean, dispersion):
+def unit_deviance(y, mean, dispersion, cubic=CUBIC):
     """Return the deviance of each count.
 
     edgeR uses an expansion near the Poisson limit and a gamma limit for large
-    dispersed means, where the exact formula loses all its digits.
+    dispersed means, where the exact formula loses all its digits. The expansion is
+    only good while the dispersion times the count and the mean is far below one, see
+    series_is_poor.
     """
     y = y + 1e-8
     mean = mean + 1e-8
     phi = _dispersions(dispersion, y.shape)
     with np.errstate(all="ignore"):
         ratio = np.log(y / mean)
-        poisson = phi < 1e-4
+        poisson = phi < SERIES_LIMIT
         size = 1 / np.where(poisson, 1, phi)
         out = 2 * (y * ratio + (y + size) * np.log((mean + size) / (y + size)))
         gamma = mean * phi > 1e6
@@ -66,13 +76,23 @@ def unit_deviance(y, mean, dispersion):
         if poisson.any():
             a, m, f = y[poisson], mean[poisson], phi[poisson]
             r = a - m
-            # The C source writes 2/3 in integers, so its cubic term is zero.
-            out[poisson] = 2 * (a * ratio[poisson] - r - 0.5 * r * r * f * (1 - f * a))
+            last = 0.5 * r * r * f * (1 + f * (cubic * r - a))
+            out[poisson] = 2 * (a * ratio[poisson] - r - last)
         return np.maximum(out, 0)
 
 
-def deviance(y, mean, dispersion):
-    return unit_deviance(y, mean, dispersion).sum(axis=1)
+def series_is_poor(y, dispersion):
+    """Say in which rows the series is used although it may be inaccurate.
+
+    For a small change its relative error is about the third power of the dispersion
+    times the count, so 0.1 percent at the limit used here. It is larger for big changes.
+    """
+    phi = np.asarray(dispersion, dtype=float)
+    return (phi < SERIES_LIMIT) & (phi * y.max(axis=1) > 0.1)
+
+
+def deviance(y, mean, dispersion, cubic=CUBIC):
+    return unit_deviance(y, mean, dispersion, cubic).sum(axis=1)
 
 
 def one_way_groups(design):
@@ -226,7 +246,7 @@ def _null_start(y, offset, phi, design):
     return level[:, None] * ones
 
 
-def _fit_levenberg(y, offset, phi, design, start, finish):
+def _fit_levenberg(y, offset, phi, design, start, finish, cubic):
     """Fisher scoring with Levenberg damping, as fit_leven_vec in glm.c."""
     n, p = len(y), design.shape[1]
     coefficients = np.full((n, p), np.nan)
@@ -243,7 +263,7 @@ def _fit_levenberg(y, offset, phi, design, start, finish):
     products = (design[:, :, None] * design[:, None, :]).reshape(len(design), -1)
     top = y.max(axis=1)
     mean = np.exp(offset + beta @ design.T)
-    dev = deviance(y, mean, phi)
+    dev = deviance(y, mean, phi, cubic)
     damping = np.zeros(len(active))
     largest = np.full(len(active), -1.0)
     for iteration in range(250):
@@ -267,7 +287,7 @@ def _fit_levenberg(y, offset, phi, design, start, finish):
             new_beta = beta[i] + step[i]
             with np.errstate(over="ignore"):
                 new_mean = np.exp(offset[i] + new_beta @ design.T)
-            new_dev = deviance(y[i], new_mean, phi[i])
+            new_dev = deviance(y[i], new_mean, phi[i], cubic)
             negligible = new_dev / top[i] < 1e-13
             done[i] |= negligible
             better = (new_dev <= dev[i]) | negligible
@@ -300,7 +320,7 @@ def _fit_levenberg(y, offset, phi, design, start, finish):
     return coefficients, means
 
 
-def fit(y, offset, dispersion, design, start=None, *, finish=True):
+def fit(y, offset, dispersion, design, start=None, *, finish=True, cubic=CUBIC):
     """Fit each row and return its coefficients, on the natural log scale, and means.
 
     ``start`` takes coefficients from an earlier fit. ``finish=False`` keeps rows where
@@ -314,7 +334,7 @@ def fit(y, offset, dispersion, design, start=None, *, finish=True):
     phi = _dispersions(dispersion, y.shape)
     first, group = one_way_groups(design)
     if group is None:
-        return _fit_levenberg(y, offset, phi, design, start, finish)
+        return _fit_levenberg(y, offset, phi, design, start, finish, cubic)
     levels = np.empty((len(y), p))
     if start is not None:
         start = start @ design[first].T
@@ -386,12 +406,16 @@ def _half_log_determinant(matrix):
     return out
 
 
-def adjusted_profile_likelihood(y, offset, dispersion, design, start=None):
+def adjusted_profile_likelihood(
+    y, offset, dispersion, design, start=None, *, cubic=CUBIC
+):
     """Return the Cox-Reid adjusted log-likelihood of each row, and its coefficients.
 
     Unfinished fits are kept, so that estimated dispersions follow edgeR closely.
     """
-    coefficients, mean = fit(y, offset, dispersion, design, start, finish=False)
+    coefficients, mean = fit(
+        y, offset, dispersion, design, start, finish=False, cubic=cubic
+    )
     value = log_likelihood(y, mean, dispersion)
     weight = mean / (1 + _dispersions(dispersion, y.shape) * mean)
     p = design.shape[1]
@@ -433,7 +457,7 @@ def _systematic_subset(size, order_by):
     return np.argsort(order_by, kind="stable")[ratio // 2 :: ratio]
 
 
-def common_dispersion(y, offset, design, *, min_row_sum=5, subset=10_000):
+def common_dispersion(y, offset, design, *, min_row_sum=5, subset=10_000, cubic=CUBIC):
     """Return the common dispersion between 0 and 4, as dispCoxReid.
 
     With at least twice ``subset`` rows, use rows spread evenly over the abundances.
@@ -449,7 +473,9 @@ def common_dispersion(y, offset, design, *, min_row_sum=5, subset=10_000):
 
     def objective(root):
         return -sum(
-            adjusted_profile_likelihood(y[i], offset[i], root**4, design)[0].sum()
+            adjusted_profile_likelihood(y[i], offset[i], root**4, design, cubic=cubic)[
+                0
+            ].sum()
             for i in blocks(*y.shape)
         )
 
@@ -464,7 +490,7 @@ def _independent_columns(design):
     return design[:, columns]
 
 
-def _likelihood_grid(y, offset, design):
+def _likelihood_grid(y, offset, design, cubic):
     """Return the adjusted likelihood of each row over the grid of dispersions.
 
     Samples whose count and mean are zero carry no information, and are left out
@@ -488,12 +514,12 @@ def _likelihood_grid(y, offset, design):
             counts, shifts, start = y[i], offset[i], None
             for j, value in enumerate(_GRID):
                 out[rows[block], j], start = adjusted_profile_likelihood(
-                    counts, shifts, 0.1 * 2**value, reduced, start
+                    counts, shifts, 0.1 * 2**value, reduced, start, cubic=cubic
                 )
     return out
 
 
-def estimate_dispersions(y, library_sizes, offset, design, *, trend=True):
+def estimate_dispersions(y, library_sizes, offset, design, *, trend=True, cubic=CUBIC):
     """Return the common dispersion, average log CPM and trended dispersion.
 
     This is edgeR's estimateDisp without tagwise dispersions. Rows with fewer than five
@@ -504,7 +530,7 @@ def estimate_dispersions(y, library_sizes, offset, design, *, trend=True):
     used = y.sum(axis=1) >= 5
     if not used.any():
         raise ValueError("no windows have at least 5 counts")
-    grid = _likelihood_grid(y[used], offset[used], design)
+    grid = _likelihood_grid(y[used], offset[used], design, cubic)
     common = 0.1 * 2 ** CubicSpline(_GRID, grid.sum(axis=0)).argmax()[0]
     abundance = average_log_cpm(y, np.log(library_sizes), common)
     if not trend:
