@@ -77,6 +77,26 @@ def test_counts_and_tables_agree():
     assert np.abs(found["filter"] - forgotten["filter"]).min() > 0.1
 
 
+@pytest.mark.parametrize("option", [{"prior_count": 7}, {"grid_points": 2}])
+def test_other_options_apply_to_window_counts(option):
+    data = count("none", WINDOWS["wide"])
+    bins = count("none", BINS["bin"])
+    found = cs.filter_windows_global(data, bins, **option)
+    right = cs.filter_windows_global(
+        data.counts,
+        bins.counts,
+        data.library_sizes,
+        genome_rows=sum(-(-size // 700) for size in data.chrom_sizes.values()),
+        width=data.windows.end - data.windows.start,
+        background_width=bins.windows.end - bins.windows.start,
+        fragment_length=110,
+        background_fragment_length=1,
+        **option,
+    )
+    pd.testing.assert_frame_equal(found, right)
+    assert not found.equals(cs.filter_windows_global(data, bins))
+
+
 def test_windows_left_out_at_the_end_are_not_low():
     """Bins missing for their width do not count as bins without reads."""
     data = count("none", WINDOWS["wide"], partial=False)
