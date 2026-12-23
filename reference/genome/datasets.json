@@ -1,0 +1,141 @@
+{
+  "nfya": {
+    "files": {
+      "es-1": "SRR074398.bam",
+      "es-2": "SRR074399.bam",
+      "tn-1": "SRR074417.bam",
+      "tn-2": "SRR074418.bam"
+    },
+    "sha256": {
+      "SRR074398.bam": "850483e807752425e0a749fce0c40e66ad4c88e2fbdb7ec054febedf9b301960",
+      "SRR074399.bam": "430bba160455cc3c61d8688ce529f7f2f3bd8360897fea972c3b69acac291e01",
+      "SRR074417.bam": "29f5f08d224e5aa58f976d7567f6aa4a8d17e3db7ca312132aff88348e0b3fb7",
+      "SRR074418.bam": "c7bdb6aeac5b07bbab39242dcee842d05a218128ec11e044ac13158693f346a7"
+    },
+    "param": {
+      "minq": 20,
+      "dedup": true,
+      "restrict": ["chr1", "chr2", "chr3", "chr4", "chr5", "chr6", "chr7", "chr8", "chr9", "chr10", "chr11", "chr12", "chr13", "chr14", "chr15", "chr16", "chr17", "chr18", "chr19", "chrX", "chrY"]
+    },
+    "windows": {
+      "width": 150,
+      "spacing": 50,
+      "ext": 110,
+      "filter": 10
+    },
+    "bins": 10000,
+    "normalize": "tmm",
+    "design": {
+      "intercept": [1, 1, 1, 1],
+      "tn": [0, 0, 1, 1]
+    },
+    "contrast": [0, 1],
+    "merge": {
+      "gap": 100,
+      "max_width": 5000
+    }
+  },
+  "h3k9ac": {
+    "files": {
+      "proB-8113": "h3k9ac-proB-8113.bam",
+      "proB-8108": "h3k9ac-proB-8108.bam",
+      "matureB-8059": "h3k9ac-matureB-8059.bam",
+      "matureB-8086": "h3k9ac-matureB-8086.bam"
+    },
+    "sha256": {
+      "h3k9ac-proB-8113.bam": "787a9f90dbc3f899347d092ae41e602d807a39cde0cbc2e26904743432d8dceb",
+      "h3k9ac-proB-8108.bam": "bdd57fdb200da685a9fa903bbdea2da3d11c21cbc4df6395d0ae856cf507caa6",
+      "h3k9ac-matureB-8059.bam": "f215d1cf1c77061cb51b5ce0f309fe64f9c8e62fb4c16fa74d7d3773760b50e6",
+      "h3k9ac-matureB-8086.bam": "409cb18d392f4477102456df3b705271b683a6122bc822434f6bd0ca67b76f65",
+      "ENCFF547MET.bed.gz": "8cc8a1b3bea1741030e9144785d63dd58acb39f72d71ac47298c0b78328acac9"
+    },
+    "param": {
+      "minq": 20,
+      "restrict": ["chr1", "chr2", "chr3", "chr4", "chr5", "chr6", "chr7", "chr8", "chr9", "chr10", "chr11", "chr12", "chr13", "chr14", "chr15", "chr16", "chr17", "chr18", "chr19", "chrX", "chrY"],
+      "discard": "ENCFF547MET.bed.gz"
+    },
+    "windows": {
+      "width": 150,
+      "spacing": 50,
+      "ext": 154,
+      "filter": 10
+    },
+    "bins": 2000,
+    "normalize": "loess",
+    "design": {
+      "matureB": [0, 0, 1, 1],
+      "proB": [1, 1, 0, 0]
+    },
+    "contrast": [-1, 1],
+    "merge": {
+      "gap": 100,
+      "max_width": 5000
+    }
+  },
+  "k562": {
+    "files": {
+      "dmso-4h-1": "ENCFF624UNP.bam",
+      "dmso-4h-2": "ENCFF403UPN.bam",
+      "dmso-12h-1": "ENCFF490USC.bam",
+      "dmso-12h-2": "ENCFF631ZTS.bam",
+      "dmso-24h-1": "ENCFF066WJQ.bam",
+      "dmso-24h-2": "ENCFF307JLO.bam",
+      "dmso-48h-1": "ENCFF178IXV.bam",
+      "dmso-48h-2": "ENCFF299UCA.bam",
+      "pano-4h-1": "ENCFF025QHF.bam",
+      "pano-4h-2": "ENCFF958FPU.bam",
+      "pano-12h-1": "ENCFF243FUG.bam",
+      "pano-12h-2": "ENCFF832ZQV.bam",
+      "pano-24h-1": "ENCFF132JPZ.bam",
+      "pano-24h-2": "ENCFF665AKU.bam",
+      "pano-48h-1": "ENCFF570AGC.bam",
+      "pano-48h-2": "ENCFF020QXV.bam"
+    },
+    "sha256": {
+      "ENCFF624UNP.bam": "1ee93e9f56fd3a5e0b71d935c0816e6d1968a2b2b00c5cc251792a966c8c3e32",
+      "ENCFF403UPN.bam": "c7da8ad62077f14f8981499527820d66b58172a484f03087649c162c22b82fdd",
+      "ENCFF490USC.bam": "ba2edcf11f03474aeb38cc63e61126093b320885d289ea6aef43f7036e2bd78b",
+      "ENCFF631ZTS.bam": "bd7cc719c358d422e8b154653bd9fe9caf58659b46f2b58f5e1a962258128a5a",
+      "ENCFF066WJQ.bam": "a46cc3ef0e6e743fb3320f5891a535551ef3a03e75150962400f677ebb6666b5",
+      "ENCFF307JLO.bam": "3f7fc04804f2904af054fde42e257182a9e7e3d79b04d44bac3f0384f7f24096",
+      "ENCFF178IXV.bam": "b5945c7f0ef144d333f865065877adc6d76be1a9fbc43290fc1bb2fd67fd937a",
+      "ENCFF299UCA.bam": "1779f2a0c22502d40c4446a0c081d106d523658d5c224fb267d1108cbd801be2",
+      "ENCFF025QHF.bam": "4e8f6b89c3d29d256356ec2b1c603315e58c6ecfeba363878c4178dcaf2e645a",
+      "ENCFF958FPU.bam": "8044eb97bab5291907f5799479815b87c2da02f4cc35e3e2ff160ca7b592da0f",
+      "ENCFF243FUG.bam": "b0e11592c05a5449482513e1ce41c2e615e3d279dfc9db7d743f4686a9c0aa06",
+      "ENCFF832ZQV.bam": "a7e27e9093ca2ce92c2baba66c0ede57eacdce739a31afac827fbd7fc37299f6",
+      "ENCFF132JPZ.bam": "dfbfea9d007570ed43a3f8f4f1b05b2ab327d4274704d150241ad467666242f7",
+      "ENCFF665AKU.bam": "e0c88c7d41273810552765bb6f20f02c71df33c6a45e3ad5c33488e782bfdeb0",
+      "ENCFF570AGC.bam": "3669246c28763d7ebfe8d62106c3e31e8cbd45caa6b8371340d674d49cb8c0d5",
+      "ENCFF020QXV.bam": "7f2206e7ace85ccd2bfbef3a0e9e9d1400d7a72f9146a0a78d76401e6d34e0f6",
+      "ENCFF356LFX.bed.gz": "a9d086ce90ca67f933b29adfbff56ea768bbce2ec4b0d51e2d405e5a1d61bb56"
+    },
+    "param": {
+      "pe": "both",
+      "max_frag": 1000,
+      "minq": 20,
+      "dedup": true,
+      "restrict": ["chr1", "chr2", "chr3", "chr4", "chr5", "chr6", "chr7", "chr8", "chr9", "chr10", "chr11", "chr12", "chr13", "chr14", "chr15", "chr16", "chr17", "chr18", "chr19", "chr20", "chr21", "chr22", "chrX"],
+      "discard": "ENCFF356LFX.bed.gz"
+    },
+    "windows": {
+      "width": 150,
+      "spacing": 50,
+      "filter": 10
+    },
+    "bins": 10000,
+    "normalize": "tmm",
+    "design": {
+      "4h": [1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+      "12h": [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+      "24h": [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0],
+      "48h": [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1],
+      "pano": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+    },
+    "contrast": [0, 0, 0, 0, 1],
+    "merge": {
+      "gap": 100,
+      "max_width": 5000
+    }
+  }
+}
