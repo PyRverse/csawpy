@@ -24,7 +24,7 @@ more false calls than FDR 0.05 allows in 6 of 15 settings of the current method 
 9 of the legacy method. R makes the same calls in the 750
 data sets compared, but p-values missed their limit in three of them.
 
-**The deviance at small dispersions.** csawpy uses a constant that edgeR 5.0.1 corrected.
+**The deviance at small working dispersions.** csawpy uses a constant that edgeR 5.0.1 corrected.
 [A study](../reference/deviance/README.md) shows what this changes, and compares both
 constants with the edgeR version that has them. The comparisons with edgeR 4.10.7 above use
 its constant, with `edger4_deviance=True`.

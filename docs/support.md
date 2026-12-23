@@ -26,6 +26,7 @@ legacy QL test and Simes/BH region tests. See also
 | Region merging | Adjacent gaps in chromosome, start and end order, optional maximum width; no strand |
 | Region tests | Unweighted Simes then BH, up and down counts, direction, representative and best window |
 | Few replicates | A warning for two or fewer residual degrees of freedom |
+| Large counts at small working dispersions | A warning, because [p-values can be badly wrong](#large-counts-at-small-working-dispersions) |
 | Tagwise dispersion, observation weights, minimum fold change tests | Not available |
 | Plots | `plot_ma` for fold changes against abundance, `plot_region` for counts around a region; need matplotlib, the optional extra `plot` |
 | Annotation | Not available |
@@ -40,7 +41,9 @@ Three rules for correct use:
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
 library sizes, and invalid p-values raise errors. A negative-binomial
-fit that does not converge raises an error. Where edgeR stops after a fixed number of
+fit that does not converge raises an error, except for
+[large counts at small working dispersions](#large-counts-at-small-working-dispersions).
+Where edgeR stops after a fixed number of
 steps, csawpy finishes the fit with Newton's method. All-zero windows within
 an informative dataset have p=1; an entirely zero dataset cannot estimate the
 moderation prior and raises an error. Nonzero windows with no residual df produce
@@ -112,21 +115,32 @@ to 1.4e-5 and 6.2e-5 relative, with no changed call. In one of them edgeR itself
 much when samples were reordered. In the other edgeR was stable and csawpy was not. These
 trials are not archived.
 
-### Large counts with hardly any variation
+### Large counts at small working dispersions
 
-For dispersions below 1e-4, edgeR computes the deviance with a short series, and so does
-csawpy. The series is only good while the dispersion times the count is far below one.
-**Beyond that, p-values can be badly wrong**, in both. In simulated data with a dispersion of
-5e-5, about a third of the p-values were wrong by more than 1 percent at average counts of
-3,000, and most at 30,000, where up to 7 of about 105 calls also changed. With average counts
-of 300, 1 p-value of 2,000 was. [The study](../reference/deviance/README.md) has the
-numbers.
+**P-values can be badly wrong here, in csawpy and in edgeR**, far too small as well as far too
+large. csawpy gives a `UserWarning`.
 
-This needs samples that vary hardly more than chance, such as repeated runs of one library,
-and windows or regions with thousands of reads. Look at the column `dispersion` of the
-results. The real data sets tested here have dispersions of 0.04 or more and are not affected.
+The test divides the dispersion by the average QL dispersion. If this working dispersion is
+below 1e-4, edgeR computes the deviance with a short series, and so does csawpy. The series is
+only good while the working dispersion times the count is far below one.
 
-edgeR 4.10.7 also had a wrong constant in this series. csawpy uses the corrected one.
+- In simulated data with a dispersion of 5e-5, about a third of the p-values were wrong by
+  more than 1 percent at average counts of 3,000, by up to 10 times. At 30,000 most were, by
+  up to 2,000 times or more, and up to 7 of about 105 calls changed. With average counts of
+  300, 1 p-value of 2,000 was.
+- **The column `dispersion` does not show the problem.** With default settings, it was 6e-4 to
+  3e-3 in data whose dispersion falls with the count, and still up to 80 percent of the
+  p-values were wrong. Look at `dispersion / attrs["average_ql_dispersion"]`.
+- With a covariate, fits can stop far from the maximum there without an error.
+
+If you get the warning, do not rely on the calls. The other windows of the data set can be
+affected too. It needs windows or regions with more than 1,000 reads in a sample, and either
+samples that vary hardly more than chance, such as repeated runs of one library, or a
+dispersion that is too low for many windows. The real data sets tested here have working dispersions of 0.04 or
+more and are not affected. [The study](../reference/deviance/README.md) has the numbers.
+
+edgeR 4.10.7 also has a wrong constant in this series. csawpy uses the corrected one, which
+does not solve the problem.
 
 ### Fits that edgeR does not finish
 

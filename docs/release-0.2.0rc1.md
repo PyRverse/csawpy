@@ -9,6 +9,9 @@ tagged or uploaded. The reference is csaw 1.46.0 with edgeR 4.10.7 and limma 3.6
 - BAM files can be read: windows, bins, own regions and fragment lengths, for single-end and
   paired-end data.
 - edgeR's current robust quasi-likelihood test, with several coefficients or contrasts.
+- One constant of this test is that of edgeR 5.0.1, because edgeR 4.10.7
+  [has it wrong](../reference/deviance/README.md). `edger4_deviance=True` gives the numbers
+  of edgeR 4.10.7.
 - csaw's background filter, loess offsets, and fuller region tables with a limit on the
   width.
 - pandas tables are [matched by name](coming-from-r.md#main-differences).
@@ -40,6 +43,14 @@ The [changelog](../CHANGELOG.md) has the full list.
 | [Deviance at small dispersions](../reference/deviance/README.md) | 48 of 48 checks passed, with edgeR 4.10.7 and 5.0.1 |
 | [Legacy method](validation.md#legacy-method) | passed, except [103 of 30,000 values](../reference/determinant/README.md) with empty groups; an [earlier failure](../reports/nfya/summary.md) was [fixed](../reports/nfya-17/summary.md) |
 
+**The comparisons with edgeR 4.10.7 are not of the exact default.** Those of the current test
+name `edger4_deviance=True` or were made before the constant was corrected. On the simulated
+data and NF-YA chromosome 19 of the third row, the correction changed no call and p-values by
+less than 1e-5 relative. On the three whole genomes it changed no call, and p-values stayed
+within 1.1e-9 of the exact formula with both constants. These effects were measured within
+Python. The comparisons with R on whole genomes and on data without true differences were not
+repeated.
+
 ## Known failures
 
 - **False positives.** Up to 12 percent of data sets without any difference had a call at FDR
@@ -48,9 +59,9 @@ The [changelog](../CHANGELOG.md) has the full list.
 - **Very low counts, and data with hardly any variation**, missed two limits. R is about as
   unstable there. See
   [unstable cases](support.md#unstable-cases-in-edgers-current-method).
-- **Large counts with hardly any variation** can get p-values that are badly wrong, in
-  edgeR too. See
-  [the limitation](support.md#large-counts-with-hardly-any-variation).
+- **Large counts at small working dispersions** can get p-values that are badly wrong, far
+  too small or too large, in edgeR too. Some fits stop early there. csawpy gives a warning.
+  See [the limitation](support.md#large-counts-at-small-working-dispersions).
 - **Bioconductor 3.24** gives other calls in one of three studies.
 - **Fits that edgeR does not finish** are finished by csawpy, so
   [p-values differ](support.md#fits-that-edger-does-not-finish) there.

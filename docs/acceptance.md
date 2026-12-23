@@ -97,7 +97,8 @@ a missing feature. Different defaults are listed in
 | Dispersion rows, legacy method | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
 | Abundances | Rounded to twelve decimals in the current method, so that windows with equal counts tie on every machine | Not rounded. Ties can depend on the order of the samples |
 | Fits stopped at the step limit | Finished with Newton's method in the current method, or an error. Dispersion estimates keep edgeR's unfinished fits | Stops after 250 steps, or 50 for a design of separate groups, and then uses a deviance or coefficient that is not valid for the window |
-| Constant of the deviance | The right value, as in edgeR 5.0.1. `edger4_deviance=True` gives the other one | edgeR 4.10.7 divides whole numbers and gets 0 in place of 2/3. This [matters](../reference/deviance/README.md) only for dispersions below 1e-4 |
+| Constant of the deviance | The right value, as in edgeR 5.0.1. `edger4_deviance=True` gives the other one | edgeR 4.10.7 divides whole numbers and gets 0 in place of 2/3. This [matters](../reference/deviance/README.md) only if the dispersion divided by the average QL dispersion is below 1e-4 |
+| Large counts at such small dispersions | A warning, because [p-values can be badly wrong](support.md#large-counts-at-small-working-dispersions) in both | No warning |
 | Few replicates | A warning for two or fewer residual degrees of freedom | No warning |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
 | Order of BAM counts | Chromosomes in the order of the first file's header | Sorted by name, depending on the locale |

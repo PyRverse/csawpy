@@ -98,9 +98,11 @@ and `glmQLFTest`, as the csaw book does. On NF-YA chromosome 19 it calls the sam
 called 317 windows with its current method and `robust=TRUE`, and none with the older one. The trial is not
 archived in the repository, and nobody knows which calls are correct.
 
-**A corrected constant.** edgeR 4.10.7 has a mistake in the deviance for dispersions below
-1e-4, which edgeR 5.0.1 corrected. csawpy uses the right value. Results change only if
-samples vary hardly more than chance and windows have hundreds of reads or more.
+**A corrected constant.** edgeR 4.10.7 has a mistake in the deviance, which edgeR 5.0.1
+corrected. csawpy uses the right value. Results change only if the dispersion divided by the
+average QL dispersion is below 1e-4 and windows have hundreds of reads or more. P-values
+[can be badly wrong](support.md#large-counts-at-small-working-dispersions) there in all
+versions, and csawpy gives a warning.
 `edger4_deviance=True` in `test_windows`, `analyze` and `estimate_dispersion_trend` gives the
 numbers of edgeR 4.10.7. [Details](../reference/deviance/README.md).
 
