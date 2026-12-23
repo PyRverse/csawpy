@@ -13,7 +13,7 @@
 - `tmm_factors` no longer weights the log ratios, as csaw's `normFactors`.
   `weighted=True` gives the earlier factors.
 - Region tables have more columns between and after the earlier ones. Select columns by
-  name.
+  name. Region p-values can differ from before in the last digit.
 
 New:
 
