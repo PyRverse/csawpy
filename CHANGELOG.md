@@ -20,8 +20,12 @@ New:
 - Joint tests of several coefficients or contrasts, `coef` as a short form for a
   coefficient, and offset matrices.
 - `estimate_dispersion_trend`: common and trended dispersion as edgeR's `estimateDisp`.
-- `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged.
+- `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged. It
+  takes the results of `window_counts` directly, with their widths, fragment lengths and
+  genome size, and [agrees with csaw](reference/filter/README.md) in 50 cases.
 - `norm_offsets`: csaw's loess offsets.
+- `plot_ma` and `plot_region`. They need matplotlib, the optional extra `plot`.
+- A [tutorial](docs/tutorial.md) from BAM files to a BED file, beside the R calls.
 - `merge_windows` can limit the width of regions with `max_width`.
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and
@@ -30,7 +34,13 @@ New:
   error. P-values of such windows differ from edgeR. See
   [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
-  samples, where a pilot often gave false calls.
+  samples. In a [simulation without true differences](reports/null/2026-12-23.md) up to 12
+  percent of such data sets had a call at FDR 0.05. R made the same calls in the 750 data
+  sets compared, with p-values over the limit of the comparison in three.
+- [Comparison on three whole genomes](reports/genome/2026-12-23.md) from BAM files to
+  regions. No call differs from Bioconductor 3.23. With
+  [3.24](reports/genome/2026-12-23-csaw-1.48.0.md) one of three data sets has 341 calls
+  that differ, because of changes in edgeR 5 and limma 4.
 - [Comparison with R](reference/quasi/README.md) on simulated data and NF-YA. Two of 196
   checks missed their limits, by less than edgeR's own change when samples are
   reordered.

@@ -11,6 +11,16 @@ repeats the comparison.
 In a trial outside the repository, 99,454 simulated windows in 8 samples gave p-values
 within 1.1e-9 relative of edgeR's, for two groups and with a covariate.
 
+**Whole genomes.** Three public studies were run from BAM files to regions in both
+languages, with [data and limits](../reference/genome/README.md) set beforehand:
+[Bioconductor 3.23](../reports/genome/2026-12-23.md) passes on all three, and
+[3.24](../reports/genome/2026-12-23-csaw-1.48.0.md) on one.
+
+**False calls.** A [simulation without true differences](../reports/null/2026-12-23.md) found
+more false calls than FDR 0.05 allows in 6 of 15 settings of the current method and in 2 of
+9 of the legacy method. R makes the same calls in the 750
+data sets compared, but p-values missed their limit in three of them.
+
 ## Legacy method
 
 The rest of this page is about `method="legacy"` and weighted TMM factors, the only
@@ -39,7 +49,7 @@ test statistics are compared. No universal numerical tolerance is asserted.
 including decisions at FDR 0.05. Passing these fixtures establishes bounded
 numerical agreement, not general biological validity. The correlated-window
 simulation and the one-chromosome NF-YA benchmark below extend this evidence.
-Genome-wide data, donor and design robustness and independent scientific
+For this method, genome-wide data, donor and design robustness and independent scientific
 review remain needed before a stable research release. Release evidence is
 in [release-0.1.0rc1.md](release-0.1.0rc1.md).
 

@@ -5,10 +5,10 @@
 Part of [PyRverse](https://github.com/PyRverse). Version 0.1.0rc2 is a **release
 candidate of a partial native port** of a specified csaw/edgeR workflow. Python
 analyses require no R runtime. The supported workflow has R-generated reference
-tests, a correlated-window simulation and a one-chromosome NF-YA ChIP-seq
-benchmark, with failures and exclusions listed in the
-[release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc2.md). It has not had independent
-scientific review or genome-wide validation.
+tests, simulations and comparisons on three whole genomes, with failures and exclusions
+listed in [the evidence so far](https://github.com/PyRverse/csawpy/blob/main/docs/acceptance.md)
+and the [release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc2.md).
+It has not had independent scientific review.
 
 ## What works and what is missing
 
@@ -20,26 +20,33 @@ counting in windows, background filter, TMM factors or loess offsets, edgeR's cu
 robust quasi-likelihood (QL) test, and region tables. It cannot replace csaw for a normal
 analysis yet:
 
-- **Most of this is new.** It is not in version 0.1.0rc2. BAM counts equal csaw's in
-  [every comparison so far](https://github.com/PyRverse/csawpy/blob/main/reports/bam/2026-12-23.md),
-  but no whole-genome analysis has been compared from start to end. Duplicates must be
-  marked beforehand. CRAM is not supported.
-- **False positives are likely in small studies.** In a pilot with 50 simulated data
-  sets of 2 against 2 samples and no true difference, 11 had at least one call at FDR
-  0.05 with edgeR's current method. With the older method 6 had one. The pilot is too
-  small to show which method is better. csawpy warns about such designs. Matching R
-  does not prove a call right.
+- **Most of this is new.** It is not in version 0.1.0rc2. Duplicates must be marked
+  beforehand. CRAM is not supported.
+- **False positives can be more common than the FDR says.** In
+  [simulated data without any difference](https://github.com/PyRverse/csawpy/blob/main/reports/null/2026-12-23.md),
+  3 to 12 percent of data sets had a call at FDR 0.05 with edgeR's current method. At most
+  5 percent should. With 2 against 2 samples it was 4 to 12 percent, and more replicates
+  did not always help. R made the same calls in the 750 data sets compared, but in three
+  of them p-values missed the limit set for the comparison. csawpy warns about designs with
+  very few replicates.
 - **Some csaw functions are missing**, such as local and control filters, weighted
   region tests and annotation.
 
-On NF-YA chromosome 19, csawpy and R call the same 158 of 716 windows and the same 56 of
-209 regions. In [196 checks against R](https://github.com/PyRverse/csawpy/blob/main/reference/quasi/README.md),
+**Three whole genomes were compared from BAM files to regions**, and csawpy and R made
+[the same calls in all of them](https://github.com/PyRverse/csawpy/blob/main/reports/genome/2026-12-23.md):
+NF-YA (2 against 2 samples, 2,152 regions), H3K9ac (2 against 2, 13,537 regions) and
+paired-end ATAC-seq (8 against 8, 327 regions), all with windows of 150 bases. This shows agreement with csaw on three
+studies. It does not show that the calls are true. The newer
+[Bioconductor 3.24](https://github.com/PyRverse/csawpy/blob/main/reports/genome/2026-12-23-csaw-1.48.0.md)
+gives other calls for 308 windows and 33 regions of the H3K9ac data, because edgeR and
+limma changed.
+
+In [196 checks against R](https://github.com/PyRverse/csawpy/blob/main/reference/quasi/README.md),
 two missed their limit, by less than edgeR's own change when samples are reordered.
 
-In one run on a busy machine, testing 100,000 windows in 8 samples took 24 seconds of
-CPU time and 0.4 GB of memory for two groups, and 55 seconds with a covariate. edgeR took
-24 and 44 seconds in an earlier run. These timings and the pilot are not archived in the
-repository.
+From BAM files to regions, csawpy took 5 to 17 minutes of processor time for these
+genomes, 0.9 to 1.8 times as much as R, and 0.8 to 2.6 GB of memory, 0.4 to 0.8 times as
+much. This was one run each on a busy machine.
 
 **The defaults have changed since version 0.1.0rc2.** That version used edgeR's older
 QL method and weighted TMM factors. `method="legacy"` and `tmm_factors(weighted=True)`
@@ -103,6 +110,9 @@ columns = ["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]
 print(result.regions.sort_values("PValue")[columns].head())
 ```
 
+The [tutorial](https://github.com/PyRverse/csawpy/blob/main/docs/tutorial.md) goes from
+BAM files to a BED file, with the R calls beside the Python ones.
+
 ## Count reads from BAM files
 
 The files must be sorted by coordinate and indexed. No other program is needed, on any
@@ -120,22 +130,11 @@ files = {
 }
 param = cs.ReadParam(minq=20, dedup=True)
 data = cs.window_counts(files, width=150, ext=110, param=param)
-bins = cs.window_counts(
-    files, width=10_000, bin=True, filter=0, partial=True, param=param
-)
+bins = cs.window_counts(files, width=10_000, bin=True, param=param)
 
 # Keep windows at 3 times the background or more.
-stat = cs.filter_windows_global(
-    data.counts,
-    bins.counts,
-    data.library_sizes,
-    genome_rows=len(bins.counts),
-    width=150,
-    background_width=10_000,
-    fragment_length=110,
-    background_fragment_length=1,
-)
-keep = (stat["filter"] > np.log2(3)).to_numpy()
+stat = cs.filter_windows_global(data, bins)
+keep = stat["filter"] > np.log2(3)
 
 factors = cs.tmm_factors(bins.counts, bins.library_sizes)
 design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=list(files))
@@ -165,15 +164,17 @@ Damaged or incomplete files raise an error.
 1. Count reads with `window_counts`. Or supply mapped, filtered fragments as BED-style
    `chrom/start/end` DataFrames and count overlaps with `count_windows`, or supply
    prepared window counts.
-2. Keep windows above the background with `filter_windows_global`. It needs counts in
-   large bins. For bins in which each read was counted once, as `window_counts(bin=True)`
-   and csaw do, set `background_fragment_length=1`. `filter_windows` is a simple CPM rule
-   and not a csaw filter.
+2. Keep windows above the background with `filter_windows_global(data, bins)`, where both
+   are results of `window_counts`. With your own tables of counts you must describe them.
+   For bins in which each read was counted once, set `background_fragment_length=1`.
+   `filter_windows` is a simple CPM rule and not a csaw filter.
 3. Compute `tmm_factors` on the bins, or `norm_offsets` on the kept windows if log
    ratios change with abundance. Pass mapped-fragment library sizes. Counts in
    overlapping windows do not sum to a library size.
 4. Call `analyze`, or `test_windows` and then `merge_results`. Merge **all tested
    windows** by location. Merging only significant windows is invalid.
+5. Look at the result with `plot_ma` and `plot_region`, which need matplotlib:
+   `python -m pip install 'csawpy[plot]'`.
 
 Coordinates are zero-based, half-open. Counts have windows in rows and samples
 in columns. `region_ids` correspond to input window order, including unsorted

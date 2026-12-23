@@ -171,7 +171,9 @@ def test_few_replicates_warn_and_more_do_not(inputs):
     counts, lib = inputs["counts"].iloc[:, :4], inputs["library_sizes"][:4]
     design = pd.DataFrame(DESIGN[[0, 1, 3, 4], :2], SAMPLES[:4])
     for method in ("ql", "legacy"):
-        with pytest.warns(UserWarning, match="Only 2 residual degrees.*11 had"):
+        with pytest.warns(
+            UserWarning, match="Only 2 residual degrees.*4 to 12 percent"
+        ):
             cs.test_windows(
                 counts,
                 design,

@@ -55,6 +55,35 @@ class ReadCounts:
     param: ReadParam
     settings: dict[str, object]
 
+    def _fragment_length(self):
+        """Return the length that csaw's getWidths adds to the width of each row."""
+        if self.settings.get("bin"):
+            return 1  # Each read or pair was counted at one base.
+        if self.settings["final_ext"] is not None:
+            return self.settings["final_ext"]
+        lengths = self.fragments["ext"].fillna(self.fragments["read_length"])
+        if lengths.isna().any():
+            empty = few(list(lengths.index[lengths.isna()]))
+            raise ValueError(f"the fragment length of {empty} is unknown: no reads")
+        return int(lengths.mean())
+
+    def _genome_rows(self):
+        """Return how many windows these settings give without a low-count filter."""
+        if "spacing" not in self.settings:
+            raise ValueError(
+                "counts in given regions do not show how large the genome is. Use "
+                "window_counts for the background."
+            )
+        spacing, width = self.settings["spacing"], self.settings["width"]
+        shift, sizes = self.settings["shift"], self.chrom_sizes.values()
+        if self.settings["partial"]:
+            return sum(-(-size // spacing) for size in sizes)
+        # Windows cut short by a chromosome end were left out whatever their counts.
+        first = 1 if shift else 0
+        return sum(
+            max((size - width + shift) // spacing - first + 1, 0) for size in sizes
+        )
+
 
 @dataclass(frozen=True, eq=False)
 class PairSizes:

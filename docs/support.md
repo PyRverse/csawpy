@@ -16,7 +16,7 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 | Generate sliding windows | Implemented; complete windows only, no trailing short window (csaw windowCounts keeps truncated ones; R fixture checks the difference) |
 | TMM normalization | Unweighted as csaw's default, or weighted; R reference checked; estimate from background bins |
 | Loess offsets | csaw normOffsets with span, iterations, weights and other target windows |
-| Background filter | csaw filterWindowsGlobal, with bins or with the windows themselves |
+| Background filter | csaw filterWindowsGlobal, with bins or with the windows themselves; [compared for 50 cases](../reference/filter/README.md) from BAM files |
 | Other filter | `filter_windows`, a simple CPM/sample-count rule that is not from csaw |
 | Design | Full-rank numeric design with positive residual df; one or more contrasts or coefficients tested together |
 | Current QL test (default) | edgeR 4.10.7 glmQLFit and glmQLFTest with robust and trended moderation, factors or offsets, shrunken fold changes |
@@ -27,7 +27,8 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 | Region tests | Unweighted Simes then BH, up and down counts, direction, representative and best window |
 | Few replicates | A warning for two or fewer residual degrees of freedom |
 | Tagwise dispersion, observation weights, minimum fold change tests | Not available |
-| Annotation, plots | Deferred |
+| Plots | `plot_ma` for fold changes against abundance, `plot_region` for counts around a region; need matplotlib, the optional extra `plot` |
+| Annotation | Not available |
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
 library sizes, and invalid p-values raise errors. A negative-binomial
@@ -50,9 +51,11 @@ These are not in csawpy and are not claimed to match csaw or edgeR:
 - csaw `filterWindowsLocal`, `filterWindowsControl` and `filterWindowsProportion`.
 - Tagwise dispersion, observation weights, `glmLRT` and `glmTreat`.
 - Changes in edgeR 5 and limma 4. The reference versions are edgeR 4.10.7 and limma
-  3.68.4.
+  3.68.4. On [three whole genomes](../reports/genome/2026-12-23-csaw-1.48.0.md) the newer
+  versions changed no call in two, and 308 of about 182,000 window calls and 33 of about
+  13,500 region calls in the third.
 - Strand-aware or sign-aware merging and weighted regional tests.
-- Annotation, plotting and genome-wide workflows.
+- Annotation and other plots than the two above.
 
 ## Reading BAM files
 
@@ -118,10 +121,15 @@ with extreme simulated offsets.
 
 ### Few replicates
 
-In a pilot of 50 simulated data sets with 2 against 2 samples and no true difference, 11
-had at least one window or region at FDR 0.05 with edgeR's current method, and 6 with the
-legacy method. The pilot is not archived in the repository. csawpy warns but still
-reports the results.
+At FDR 0.05, at most 5 percent of data sets without any true difference should have a call.
+In a [simulation](../reports/null/2026-12-23.md) with 2 against 2 samples it was 4 to 12
+percent with edgeR's current method, depending on the setting, and 4 to 7 percent with the
+legacy method. csawpy warns for two or fewer residual degrees of freedom but still reports
+the results. More replicates did not remove the excess everywhere: with 3 against 3 samples
+it was 3 to 12 percent and with 5 against 5 samples 3 to 8. R made the same calls in
+the 750 data sets compared. In three of them, p-values missed the limit of the comparison, by
+up to 8.1e-6 relative. Each has a window that is fitted almost exactly, and edgeR's
+own p-values are about as unstable there. Real data can be worse than simulated data.
 
 ### Estimated dispersion with empty groups, legacy method
 

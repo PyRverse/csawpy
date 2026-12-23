@@ -26,7 +26,8 @@ classifiers = [
 dependencies = ["numpy>=1.26,<3", "scipy>=1.11,<2", "pandas>=2.1,<4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.9,<1", "build>=1.2,<2"]
+plot = ["matplotlib>=3.8,<4"]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1", "build>=1.2,<2", "matplotlib>=3.8,<4"]
 
 [project.urls]
 Repository = "https://github.com/PyRverse/csawpy"

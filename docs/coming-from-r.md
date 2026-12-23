@@ -37,7 +37,7 @@ These are all 53 functions exported by csaw 1.46.0.
 | `extractReads` | none | missing | |
 | `filterWindows` | none | missing | Defunct in csaw. `filter_windows` is a different filter |
 | `filterWindowsControl` | none | missing | |
-| `filterWindowsGlobal` | `filter_windows_global` | supported | Widths, fragment length and genome size are arguments, because there is no object to hold them. For bins counted by csaw, `background_fragment_length=1` is needed to get the same result |
+| `filterWindowsGlobal` | `filter_windows_global` | supported | Give it the results of `window_counts`, as in csaw. For plain tables of counts, widths, fragment lengths and genome size are arguments, and bins in which each read was counted once need `background_fragment_length=1` |
 | `filterWindowsLocal` | none | missing | |
 | `filterWindowsProportion` | none | missing | |
 | `findMaxima` | none | missing | |
@@ -99,10 +99,16 @@ called 317 windows with its current method and `robust=TRUE`, and none with the 
 archived in the repository, and nobody knows which calls are correct.
 
 **Background bins.** csaw counts each read in one bin only, but counts a fragment in
-every window it touches. Pass `background_fragment_length=1` to
-`filter_windows_global` for bins counted that way. `count_windows` counts a fragment in
-every bin it touches, which is what the default assumes. The wrong choice gives no
-error: on NF-YA chromosome 19 it keeps 721 windows, not 716.
+every window it touches. `filter_windows_global(data, bins)` knows this from the results
+of `window_counts`. If you pass tables such as `bins.counts` instead, add
+`background_fragment_length=1`. The default for tables assumes that a fragment is counted
+in every bin it touches, as `count_windows` does. The wrong choice gives no error: on
+NF-YA chromosome 19 it keeps 721 windows, not 716.
+
+csaw always counts windows and bins cut short by a chromosome end as part of the genome.
+csawpy does so with `partial=True`. Without it, these windows are not in the results, and
+the size of the genome is the number of complete windows. The median background can then
+differ slightly from csaw's.
 
 **Supplied dispersions.** With `dispersion` given, `test_windows` computes abundances at
 a dispersion of 0.05, as edgeR does for a `DGEList` without estimated dispersions. After
@@ -111,7 +117,8 @@ the test therefore gives p-values up to 2 percent away from
 `glmQLFit(y, design, dispersion=y$trended.dispersion)` in one simulated data set.
 
 **Input.** csaw keeps counts, windows and totals in one object. `window_counts` and
-`region_counts` also return one object, but the other functions take its parts:
+`region_counts` also return one object. `filter_windows_global` and `plot_region` take
+it as it is, but the other functions take its parts:
 `result.counts`, `result.windows` and `result.library_sizes`, which csaw calls
 `totals`. You can also pass your own fragments as DataFrames with `chrom`, `start` and
 `end` to `count_windows`. Library sizes must then be given. Reading BAM files is newer
@@ -124,6 +131,9 @@ than 0.1.0rc2.
 | `ext=list(c(100, NA), 200)` | `ext=[100, None], final_ext=200` |
 | `windowCounts(files, bin=TRUE, width=10000, param=param)` | `cs.window_counts(files, bin=True, width=10000, param=param)` |
 | `getPESizes(file, param)$sizes` | `cs.get_pe_sizes(file, param).sizes` |
+| `filterWindowsGlobal(data, bins)$filter` | `cs.filter_windows_global(data, bins)["filter"]` |
+
+The [tutorial](tutorial.md) shows the whole workflow in both languages.
 
 **Which reads count.** The rules are csaw's, and some are easy to miss:
 

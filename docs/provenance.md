@@ -68,5 +68,24 @@ BAM files are not redistributed. The repository has input hashes
 method, counts and results of chromosome 19 windows (`reference/quasi/nfya*`). Credit the data producers and the chipseqDBData author when using
 these results. No patient data or private paths are committed.
 
+The whole-genome comparison (`reference/genome/`, `reports/genome/`) uses the same NF-YA
+files and these public data, of which only checksums, summary numbers and the coordinates
+and p-values of 341 windows and regions are committed:
+
+- H3K9ac ChIP-seq in mouse B cells, GEO
+  [GSE38046](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE38046), by
+  Revilla-I-Domingo R et al. (2012), The EMBO Journal 31:3130-3146, as prepared in
+  chipseqDBData.
+- ATAC-seq in K562 cells with panobinostat and DMSO, from the ENCODE portal, by the
+  laboratory of William Greenleaf. `reference/genome/datasets.json` has the 16 file
+  accessions.
+- ENCODE exclusion lists ENCFF547MET (mm10) and ENCFF356LFX (GRCh38).
+
+The settings of the H3K9ac analysis follow the csaw book by Aaron Lun. The NF-YA analysis
+uses the book's files, mapping quality and fragment length, but windows of 150 bases, not
+10, and leaves marked duplicates out.
+`reference/genome/cause.R` reads limma's function from an installed limma 4. No code of
+edgeR 5 or limma 4 is in the repository.
+
 The distribution scripts and their tests are adapted from PyRverse/saturna
 (GPL-3.0-or-later), as noted in each file.
