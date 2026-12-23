@@ -1,0 +1,24 @@
+{
+  "data": "h3k9ac",
+  "most_abundant_windows": 32271,
+  "dispersion_edgeR4": 0.0441392325268109,
+  "dispersion_from_all_of_them": 0.0432137388062504,
+  "reproduced": {
+    "old": {
+      "largest_relative_difference": 0,
+      "calls_that_differ": 0
+    },
+    "edgeR5": {
+      "largest_relative_difference": 1.20412408044501e-07,
+      "calls_that_differ": 0
+    },
+    "limma4": {
+      "largest_relative_difference": 0,
+      "calls_that_differ": 0
+    },
+    "both": {
+      "largest_relative_difference": 1.20412408044501e-07,
+      "calls_that_differ": 0
+    }
+  }
+}

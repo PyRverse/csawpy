@@ -1,0 +1,24 @@
+{
+  "data": "nfya",
+  "most_abundant_windows": 3034,
+  "dispersion_edgeR4": 0.0567092271009148,
+  "dispersion_from_all_of_them": 0.0567092271009148,
+  "reproduced": {
+    "old": {
+      "largest_relative_difference": 0,
+      "calls_that_differ": 0
+    },
+    "edgeR5": {
+      "largest_relative_difference": 1.87218529568156e-09,
+      "calls_that_differ": 0
+    },
+    "limma4": {
+      "largest_relative_difference": 0,
+      "calls_that_differ": 0
+    },
+    "both": {
+      "largest_relative_difference": 1.87218529568156e-09,
+      "calls_that_differ": 0
+    }
+  }
+}

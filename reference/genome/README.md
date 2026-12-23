@@ -88,14 +88,33 @@ serves to list the calls that change and to find the cause. To find it, R tests 
 kept windows with each combination of the old and new edgeR and limma, with
 `robust=TRUE` and `robust=FALSE`.
 
+## Results
+
+Added after the runs of 2026-12-23. Nothing above was changed, except the read depth of
+K562, which had said "about 1 to 6 million".
+
+- [Bioconductor 3.23](../../reports/genome/2026-12-23.md): **all three data sets pass**, and
+  no call differs.
+- [Bioconductor 3.24](../../reports/genome/2026-12-23-csaw-1.48.0.md): NF-YA passes, **H3K9ac
+  and K562 fail**. In H3K9ac 308 of 182,000 window calls and 33 of 13,500 region calls
+  differ. No call differs in K562. A change in limma 4 and one in edgeR 5 explain all of it.
+  `versions.py` and `cause.R`, which show this, were written after the differences were
+  seen.
+
 ## Reproduce
 
 ```sh
 Rscript --vanilla reference/genome/run.R NAME BAM_DIR R_DIR
 python reference/genome/run.py NAME BAM_DIR PY_DIR
-python reference/genome/compare.py NAME R_DIR PY_DIR REPORT.json
+python reference/genome/compare.py NAME R_DIR PY_DIR REPORT.json CALLS.csv
+
+# Once with each of the four package combinations: old, limma4, edgeR5 and both
+Rscript --vanilla reference/genome/versions.R NAME R_DIR VERSIONS_DIR/NAME-old.json
+python reference/genome/versions.py NAME R_DIR VERSIONS_DIR VERSIONS.json CALLS.csv
+Rscript --vanilla reference/genome/cause.R NAME R_DIR VERSIONS_DIR LIMMA4_FIT.R CAUSE.json
 ```
 
 `NAME` is a key of `datasets.json`. Both `run` scripts check the checksums first, which is
 not part of the measured time. `compare.py` ends with status 1 if a limit is missed.
-`versions.R` makes the tests with other versions of edgeR and limma.
+`versions.R` makes the tests with other versions of edgeR and limma, chosen by `R_LIBS`.
+`cause.R` says how to make `LIMMA4_FIT.R`.

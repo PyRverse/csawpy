@@ -1,0 +1,231 @@
+{
+  "data": "h3k9ac",
+  "changes": {
+    "robust": {
+      "limma4": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 3671,
+          "median_relative_change": 0.0,
+          "largest_relative_change": 2259.857757877426,
+          "calls_before": 182108,
+          "calls_lost": 156,
+          "calls_gained": 0
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 679,
+          "median_relative_change": 0.0,
+          "largest_relative_change": 879.110408537498,
+          "calls_before": 13537,
+          "calls_lost": 14,
+          "calls_gained": 0
+        }
+      },
+      "edgeR5": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 688437,
+          "median_relative_change": 0.0007764762114579327,
+          "largest_relative_change": 0.24233231124741272,
+          "calls_before": 182108,
+          "calls_lost": 120,
+          "calls_gained": 23
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 41588,
+          "median_relative_change": 0.0015198729353678164,
+          "largest_relative_change": 0.09677399758542005,
+          "calls_before": 13537,
+          "calls_lost": 14,
+          "calls_gained": 4
+        }
+      },
+      "both": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 688437,
+          "median_relative_change": 0.0007774748044637736,
+          "largest_relative_change": 2269.733253774568,
+          "calls_before": 182108,
+          "calls_lost": 299,
+          "calls_gained": 9
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 41588,
+          "median_relative_change": 0.0015307546352667512,
+          "largest_relative_change": 911.6160569946194,
+          "calls_before": 13537,
+          "calls_lost": 30,
+          "calls_gained": 3
+        }
+      }
+    },
+    "plain": {
+      "limma4": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 0,
+          "median_relative_change": 0.0,
+          "largest_relative_change": 0.0,
+          "calls_before": 175702,
+          "calls_lost": 0,
+          "calls_gained": 0
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 0,
+          "median_relative_change": 0.0,
+          "largest_relative_change": 0.0,
+          "calls_before": 12547,
+          "calls_lost": 0,
+          "calls_gained": 0
+        }
+      },
+      "edgeR5": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 688537,
+          "median_relative_change": 0.0007123971340103896,
+          "largest_relative_change": 0.03869236509035301,
+          "calls_before": 175702,
+          "calls_lost": 142,
+          "calls_gained": 13
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 41601,
+          "median_relative_change": 0.001170494902273722,
+          "largest_relative_change": 0.03744126698859995,
+          "calls_before": 12547,
+          "calls_lost": 34,
+          "calls_gained": 1
+        }
+      },
+      "both": {
+        "window": {
+          "tests": 689087,
+          "p_values_changed_by_more_than_1e-6": 688537,
+          "median_relative_change": 0.0007123971340103896,
+          "largest_relative_change": 0.03869236509035301,
+          "calls_before": 175702,
+          "calls_lost": 142,
+          "calls_gained": 13
+        },
+        "region": {
+          "tests": 41616,
+          "p_values_changed_by_more_than_1e-6": 41601,
+          "median_relative_change": 0.001170494902273722,
+          "largest_relative_change": 0.03744126698859995,
+          "calls_before": 12547,
+          "calls_lost": 34,
+          "calls_gained": 1
+        }
+      }
+    }
+  },
+  "fits": {
+    "old": {
+      "edgeR": "4.10.7",
+      "limma": "3.68.4",
+      "common_dispersion": 0.0536024020921625,
+      "robust": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          0.403531292930702,
+          12.7242852655078,
+          12.7242852655078
+        ],
+        "window_calls": 182108,
+        "region_calls": 13537
+      },
+      "plain": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          10.6375595862902,
+          10.6375595862902,
+          10.6375595862902
+        ],
+        "window_calls": 175702,
+        "region_calls": 12547
+      }
+    },
+    "limma4": {
+      "edgeR": "4.10.7",
+      "limma": "4.0.1",
+      "common_dispersion": 0.0536024020921625,
+      "robust": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          0.214143236415858,
+          12.7242852655078,
+          12.7242852655078
+        ],
+        "window_calls": 181952,
+        "region_calls": 13523
+      },
+      "plain": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          10.6375595862902,
+          10.6375595862902,
+          10.6375595862902
+        ],
+        "window_calls": 175702,
+        "region_calls": 12547
+      }
+    },
+    "edgeR5": {
+      "edgeR": "5.0.1",
+      "limma": "3.68.4",
+      "common_dispersion": 0.0536024020919455,
+      "robust": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          0.408554174964028,
+          12.7419265717342,
+          12.7419265717342
+        ],
+        "window_calls": 182011,
+        "region_calls": 13527
+      },
+      "plain": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          10.6455751519989,
+          10.6455751519989,
+          10.6455751519989
+        ],
+        "window_calls": 175573,
+        "region_calls": 12514
+      }
+    },
+    "both": {
+      "edgeR": "5.0.1",
+      "limma": "4.0.1",
+      "common_dispersion": 0.0536024020919455,
+      "robust": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          0.214547135790417,
+          12.7419265717342,
+          12.7419265717342
+        ],
+        "window_calls": 181818,
+        "region_calls": 13510
+      },
+      "plain": {
+        "average_ql_dispersion": 1,
+        "prior_df": [
+          10.6455751519989,
+          10.6455751519989,
+          10.6455751519989
+        ],
+        "window_calls": 175573,
+        "region_calls": 12514
+      }
+    }
+  }
+}
