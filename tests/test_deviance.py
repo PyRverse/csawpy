@@ -16,12 +16,14 @@ reference = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reference)
 RESULTS = {version: reference.read(version) for version in ("4.10.7", "5.0.1")}
 DESIGN = np.array(RESULTS["5.0.1"]["high"]["design"])
+GROUPS = np.column_stack((np.ones(8), np.repeat([0, 1], 4)))
 
 
 @pytest.fixture(autouse=True)
 def _quiet():
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", "Only .* residual")
+        warnings.filterwarnings("ignore", "P-values can be badly wrong")
         yield
 
 
@@ -88,3 +90,64 @@ def test_the_option_belongs_to_the_current_method():
             method="legacy",
             edger4_deviance=True,
         )
+
+
+def warned_windows(caught):
+    texts = [str(w.message) for w in caught if "badly wrong" in str(w.message)]
+    return [int(text.split(" are large in ")[1].split()[0]) for text in texts]
+
+
+@pytest.mark.parametrize("old", [False, True])
+def test_warning_goes_by_the_working_dispersion(old):
+    """A dispersion that falls with the count is estimated above 1e-4."""
+    rng = np.random.default_rng(1)
+    mean = np.repeat(rng.lognormal(np.log(10_000), 1.2, (1000, 1)), 8, axis=1)
+    phi = 5e-4 + 100 / mean
+    y = rng.poisson(mean * rng.gamma(1 / phi, phi))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        table = cs.test_windows(
+            y, GROUPS, coef=1, library_sizes=[1e6] * 8, edger4_deviance=old
+        )
+    working = table.dispersion / table.attrs["average_ql_dispersion"]
+    assert (table.dispersion > 1e-3).all()
+    assert (working < 1e-4).all()
+    assert warned_windows(caught)[0] >= (working * y.max(axis=1) > 0.1).sum() > 900
+    assert caught[0].filename == __file__
+
+
+def test_warning_covers_the_average_ql_dispersion():
+    """The series can make it so large that the final working dispersion looks safe."""
+    rng = np.random.default_rng(1)
+    mean = np.repeat(rng.exponential(30_000, (300, 1)), 8, axis=1)
+    y = rng.poisson(mean * rng.gamma(1 / 8e-4, 8e-4, mean.shape))
+    options = {"coef": 1, "library_sizes": [1e6] * 8, "dispersion": 2e-4}
+    with pytest.warns(UserWarning, match="badly wrong"):
+        table = cs.test_windows(y, GROUPS, **options)
+    working = table.dispersion / table.attrs["average_ql_dispersion"]
+    assert (working * y.max(axis=1)).max() < 0.1
+
+
+@pytest.mark.parametrize(
+    "mean, dispersion", [(3000, 0.05), (3000, 0), (30, 5e-5), (3000, 2e-4)]
+)
+def test_no_warning_where_the_series_is_good_or_not_used(mean, dispersion):
+    y = np.random.default_rng(2).poisson(mean, (200, 8))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cs.test_windows(
+            y, GROUPS, coef=1, library_sizes=[1e6] * 8, dispersion=dispersion
+        )
+
+
+def test_the_constant_can_change_a_call():
+    """All reads of a window are in one sample. The exact p-value is far below both."""
+    rng = np.random.default_rng(3)
+    y = rng.poisson(rng.exponential(10_000, (300, 1)), (300, 8))
+    y[50] = [0, 0, 100_000, 0, 0, 0, 0, 0]
+    options = {"coef": 1, "library_sizes": [1e6] * 8, "dispersion": 9e-5}
+    with pytest.warns(UserWarning, match="badly wrong"):
+        old = cs.test_windows(y, DESIGN, edger4_deviance=True, **options)
+        new = cs.test_windows(y, DESIGN, **options)
+    assert old.FDR[50] < 0.05
+    assert new.FDR[50] > 0.05

@@ -19,8 +19,11 @@ from .smooth import choose_span, local_mean
 BLOCK = 800_000
 _LOG2 = np.log(2)
 _GRID = np.linspace(-10, 10, 21)
-# Factor of the last term in the series for the deviance at dispersions below 1e-4. edgeR
-# 4.10.7 writes 2/3 in whole numbers, which gives 0. edgeR 5.0.1 has the right value.
+# Below this dispersion the deviance is computed with a short series. The quasi-likelihood
+# test passes the dispersion divided by the average quasi-dispersion.
+SERIES_LIMIT = 1e-4
+# Factor of the last term in this series. edgeR 4.10.7 writes 2/3 in whole numbers, which
+# gives 0. edgeR 5.0.1 has the right value.
 CUBIC = 2 / 3
 CUBIC_EDGER_4 = 0.0
 
@@ -53,14 +56,15 @@ def unit_deviance(y, mean, dispersion, cubic=CUBIC):
 
     edgeR uses an expansion near the Poisson limit and a gamma limit for large
     dispersed means, where the exact formula loses all its digits. The expansion is
-    only good while the dispersion times the count and the mean is far below one.
+    only good while the dispersion times the count and the mean is far below one, see
+    series_is_poor.
     """
     y = y + 1e-8
     mean = mean + 1e-8
     phi = _dispersions(dispersion, y.shape)
     with np.errstate(all="ignore"):
         ratio = np.log(y / mean)
-        poisson = phi < 1e-4
+        poisson = phi < SERIES_LIMIT
         size = 1 / np.where(poisson, 1, phi)
         out = 2 * (y * ratio + (y + size) * np.log((mean + size) / (y + size)))
         gamma = mean * phi > 1e6
@@ -75,6 +79,16 @@ def unit_deviance(y, mean, dispersion, cubic=CUBIC):
             last = 0.5 * r * r * f * (1 + f * (cubic * r - a))
             out[poisson] = 2 * (a * ratio[poisson] - r - last)
         return np.maximum(out, 0)
+
+
+def series_is_poor(y, dispersion):
+    """Say in which rows the series is used although it may be inaccurate.
+
+    For a small change its relative error is about the third power of the dispersion
+    times the count, so 0.1 percent at the limit used here. It is larger for big changes.
+    """
+    phi = np.asarray(dispersion, dtype=float)
+    return (phi < SERIES_LIMIT) & (phi * y.max(axis=1) > 0.1)
 
 
 def deviance(y, mean, dispersion, cubic=CUBIC):

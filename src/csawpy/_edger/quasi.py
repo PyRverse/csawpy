@@ -20,7 +20,8 @@ from .weights import MAX_DISPERSION, deviance_weights
 class QuasiFit:
     """A fitted model. ``deviance`` and ``df`` are adjusted for small counts.
 
-    ``cubic`` is the constant of the deviance, see nb.CUBIC.
+    ``cubic`` is the constant of the deviance, see nb.CUBIC. ``poor_series`` marks rows
+    where the series for the deviance may have been inaccurate at any step.
     """
 
     y: np.ndarray
@@ -36,6 +37,7 @@ class QuasiFit:
     prior_variance: np.ndarray
     prior_df: np.ndarray
     cubic: float
+    poor_series: np.ndarray
 
     @property
     def working_dispersion(self):
@@ -86,16 +88,20 @@ def _adjust(y, mean, dispersion, average_ql, design, cubic):
 
 
 def _average_ql(y, mean, dispersion, design, abundance, cubic):
-    """Return edgeR's average quasi-dispersion, from the high end of a lowess trend."""
-    average = 1.0
+    """Return edgeR's average quasi-dispersion, from the high end of a lowess trend.
+
+    Also say for which rows the series for the deviance may have been inaccurate.
+    """
+    average, poor = 1.0, np.zeros(len(y), dtype=bool)
     for _ in range(2):
+        poor |= nb.series_is_poor(y, dispersion / average)
         _, df, variance = _adjust(y, mean, dispersion, average, design, cubic)
         kept = df > 1e-8
         if not kept.any():
             raise ValueError("no windows with residual degrees of freedom")
         trend = lowess(abundance[kept], variance[kept] ** 0.25, 0.5, 3)
         average = max(np.quantile(trend, 0.9), 1.0) ** 4
-    return average
+    return average, poor
 
 
 def _fit_blocks(y, offset, dispersion, design, cubic):
@@ -138,7 +144,7 @@ def fit(
         dispersion = top_dispersion(y, offset, design, abundance, cubic)
     dispersion = np.minimum(np.asarray(dispersion, dtype=float), MAX_DISPERSION)
     mean, _ = _fit_blocks(y, offset, dispersion, design, cubic)
-    average = _average_ql(y, mean, dispersion, design, abundance, cubic)
+    average, poor = _average_ql(y, mean, dispersion, design, abundance, cubic)
     mean, raw = _fit_blocks(y, offset, dispersion / average, design, cubic)
     dev, df, variance = _adjust(y, mean, dispersion, average, design, cubic)
     posterior, prior, prior_df = squeeze_variances(
@@ -158,6 +164,7 @@ def fit(
         prior,
         prior_df,
         cubic,
+        poor | nb.series_is_poor(y, dispersion / average),
     )
 
 
