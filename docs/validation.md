@@ -1,5 +1,8 @@
 # Validation and limits
 
+This page describes version 0.2.0rc1. The [release page](release-0.2.0rc1.md) lists all
+evidence and failures.
+
 ## Current workflow
 
 The background filter, TMM factors, loess offsets, current QL test and region tables are
@@ -20,6 +23,11 @@ languages, with [data and limits](../reference/genome/README.md) set beforehand:
 more false calls than FDR 0.05 allows in 6 of 15 settings of the current method and in 2 of
 9 of the legacy method. R makes the same calls in the 750
 data sets compared, but p-values missed their limit in three of them.
+
+**The deviance at small dispersions.** csawpy uses a constant that edgeR 5.0.1 corrected.
+[A study](../reference/deviance/README.md) shows what this changes, and compares both
+constants with the edgeR version that has them. The comparisons with edgeR 4.10.7 above use
+its constant, with `edger4_deviance=True`.
 
 ## Legacy method
 

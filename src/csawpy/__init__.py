@@ -28,7 +28,7 @@ from ._statistics import (
     tmm_factors,
 )
 
-__version__ = "0.1.0rc2"
+__version__ = "0.2.0rc1"
 __all__ = [
     "BamError",
     "BindingResult",

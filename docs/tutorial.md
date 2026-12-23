@@ -4,8 +4,8 @@ This page follows the main workflow of the [csaw guide](https://bioconductor.org
 in Python. Each step also shows the R call that does the same. For the functions that
 have no counterpart yet, see [Coming from R](coming-from-r.md).
 
-You need the version of csawpy in this repository, not release 0.1.0rc2, and matplotlib
-for the two plots:
+You need csawpy 0.2.0rc1, and matplotlib for the two plots. Until this version is
+released, install it from GitHub:
 
 ```sh
 python -m pip install 'csawpy[plot] @ git+https://github.com/PyRverse/csawpy'

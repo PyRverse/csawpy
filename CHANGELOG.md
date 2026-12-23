@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0rc1 (not yet released)
+
+Evidence, known failures and limits are on the [release page](docs/release-0.2.0rc1.md).
 
 **Changed defaults. Results of `test_windows`, `analyze` and `tmm_factors` differ from
 0.1.0rc2 unless the old options are named.**
@@ -30,6 +32,10 @@ New:
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and
   `BindingResult` has a `best` table.
+- The current method uses the right value of a constant in the deviance that edgeR 4.10.7 has
+  wrong and edgeR 5.0.1 corrected. It matters only for dispersions below 1e-4 and hundreds
+  of reads or more. `edger4_deviance=True` gives the numbers of edgeR 4.10.7. For large counts
+  p-values can still be wrong there. See [the study](reference/deviance/README.md).
 - Negative-binomial fits that edgeR stops before the maximum are finished, or raise an
   error. P-values of such windows differ from edgeR. See
   [support](docs/support.md#fits-that-edger-does-not-finish).
@@ -66,8 +72,9 @@ New:
   count as zero. They raised a `TypeError` before.
 - pytest no longer collects `test_windows` when a test file imports it.
 - New pages: [Coming from R](docs/coming-from-r.md) and
-  [How results are judged against R](docs/acceptance.md). The README lists the main
-  limits near the top.
+  [How results are judged against R](docs/acceptance.md). The README is shorter and lists
+  what is missing near the top. Notes for developers moved to
+  [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 0.1.0rc2
 
