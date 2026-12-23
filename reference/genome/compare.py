@@ -52,7 +52,7 @@ def order(ranges):
 
 
 def largest(x):
-    return float(np.max(x, initial=0))
+    return float(np.max(np.asarray(x), initial=0))
 
 
 def p_difference(ours, theirs):

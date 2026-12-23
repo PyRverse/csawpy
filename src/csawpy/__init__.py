@@ -10,6 +10,7 @@ from ._counting import (
 )
 from ._intervals import WindowClusters, count_windows, sliding_windows
 from ._normalize import filter_windows_global, norm_offsets
+from ._plots import plot_ma, plot_region
 from ._reads import ReadParam
 from ._regions import (
     BindingResult,
@@ -47,6 +48,8 @@ __all__ = [
     "merge_results",
     "merge_windows",
     "norm_offsets",
+    "plot_ma",
+    "plot_region",
     "region_counts",
     "sliding_windows",
     "test_windows",
