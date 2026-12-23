@@ -26,6 +26,15 @@ Genome-wide data, donor and design robustness and independent scientific
 review remain needed before a stable research release. Release evidence is
 in [release-0.1.0rc1.md](release-0.1.0rc1.md).
 
+## Reading BAM files
+
+`reference/bam/` holds five small synthetic BAM files with csaw's results for 53 count
+calls and 9 fragment length calls. `tests/test_bam_reference.py` requires equal windows,
+counts, library sizes, lengths and pairing numbers. `tests/test_bam_damage.py` cuts,
+changes and mislabels files. Each must give an error or the correct result.
+[Larger files](../reports/bam/2026-12-23.md) were compared separately, because they are not
+in the repository. See the [description and limits](../reference/bam/README.md).
+
 ## Coordinate and membership check
 
 Run `Rscript --vanilla reference/boundary/generate.R` and

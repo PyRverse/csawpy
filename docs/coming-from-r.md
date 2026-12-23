@@ -4,7 +4,7 @@ This page compares csawpy with csaw 1.46.0 (Bioconductor 3.23). csawpy is an
 independent port. It covers a small part of csaw, and none of csaw's functions is
 covered completely.
 
-- **supported**: same calculation and same defaults. No function has this status yet.
+- **supported**: same calculation and same defaults.
 - **different**: does the same job, but the defaults give other results.
 - **partial**: agrees with csaw for the options it has. Other options are missing.
 - **missing**: no counterpart.
@@ -42,7 +42,7 @@ These are all 53 functions exported by csaw 1.46.0.
 | `findOverlapsList` | none | missing | |
 | `getBestOverlaps` | none | missing | |
 | `getBestTest` | none | missing | |
-| `getPESizes` | none | missing | |
+| `getPESizes` | `get_pe_sizes` | supported | Lengths are sorted. csaw's order has no meaning |
 | `getWidths` | none | missing | |
 | `maximizeCcf` | none | missing | |
 | `mergeResults` | `analyze` | partial | Also runs the window tests. No best window and no maximum width |
@@ -58,19 +58,20 @@ These are all 53 functions exported by csaw 1.46.0.
 | `overlapResults` | none | missing | |
 | `overlapResultsList` | none | missing | |
 | `profileSites` | none | missing | |
-| `readParam` | none | missing | Filter reads before making fragment tables |
+| `readParam` | `ReadParam` | partial | Same settings and defaults, except `forward=NULL`, which only `strandedCounts` uses |
 | `reform` | none | missing | |
-| `regionCounts` | `count_windows` | partial | Counts prepared fragments in any intervals. No BAM input or totals |
+| `regionCounts` | `region_counts` | supported | `count_windows` does the same for prepared fragments |
 | `scaleControlFilter` | none | missing | |
 | `scaledAverage` | none | missing | |
 | `strandedCounts` | none | missing | |
 | `summitOverlaps` | none | missing | |
 | `upweightSummit` | none | missing | |
-| `windowCounts` | `sliding_windows`, `count_windows` | partial | Prepared fragments only. No BAM input, read extension, filter or totals |
+| `windowCounts` | `window_counts` | different | Leaves out windows cut short by a chromosome end. `partial=True` gives csaw's windows. For prepared fragments use `sliding_windows` and `count_windows` |
 | `wwhm` | none | missing | |
 
-csaw also exports the `readParam` class and its `$`, `show` and `reform` methods.
-They have no counterpart.
+csaw also exports the `readParam` class and its `$`, `show` and `reform` methods. Use
+attributes such as `param.minq`, and `dataclasses.replace(param, minq=20)` instead of
+`reform`.
 
 `filter_windows` is **not** a csaw filter, although the names are close. It keeps
 windows that reach a CPM in a number of samples. csaw's `filterWindowsGlobal`
@@ -96,10 +97,36 @@ none with the older method. csawpy also called none. With a filter closer to the
 book's, 158 and 140 windows were called, 137 of them shared. These trial runs are
 not archived in the repository, and nobody knows which calls are correct.
 
-**Input.** csaw reads BAM files and keeps the results in one object. csawpy takes
-fragments as DataFrames with `chrom`, `start` and `end`, and passes counts, design
-and library sizes as separate arguments. Library sizes must be given. They are the
-fragment totals that `windowCounts` calls `totals`.
+**Input.** csaw keeps counts, windows and totals in one object. `window_counts` and
+`region_counts` also return one object, but the other functions take its parts:
+`result.counts`, `result.windows` and `result.library_sizes`, which csaw calls
+`totals`. You can also pass your own fragments as DataFrames with `chrom`, `start` and
+`end` to `count_windows`. Library sizes must then be given. Reading BAM files is newer
+than 0.1.0rc2.
+
+| R | Python |
+| --- | --- |
+| `readParam(pe="both", max.frag=400, minq=20, dedup=TRUE)` | `cs.ReadParam(pe="both", max_frag=400, minq=20, dedup=True)` |
+| `windowCounts(files, width=150, ext=110, param=param)` | `cs.window_counts(files, width=150, ext=110, param=param)` |
+| `ext=list(c(100, NA), 200)` | `ext=[100, None], final_ext=200` |
+| `windowCounts(files, bin=TRUE, width=10000, param=param)` | `cs.window_counts(files, bin=True, width=10000, param=param)` |
+| `getPESizes(file, param)$sizes` | `cs.get_pe_sizes(file, param).sizes` |
+
+**Which reads count.** The rules are csaw's, and some are easy to miss:
+
+- Duplicates must be marked in the file before. `dedup=True` only leaves them out.
+- Without `minq`, reads that failed quality checks are counted. So are unmapped reads
+  that the aligner placed next to their mate.
+- `pe="none"` counts both reads of a pair, which counts most fragments twice. Use
+  `pe="both"` for paired-end data.
+- A read in the blacklist `discard` is left out only if its whole alignment lies in one
+  interval. Read extension does not matter, and touching intervals are not joined.
+- Pairs are found by name, position, strand and read number. The "proper pair" flag is
+  not used. Pairs longer than `max_frag` are left out.
+
+**Chromosome order.** csaw sorts chromosomes by name, and the order depends on the
+locale of the R session. csawpy keeps the order in the header of the first BAM file, on
+every system. Compare results by coordinates and not by row number.
 
 **Coordinates.** csawpy uses zero-based, half-open intervals. The R range 901-1000
 is `start=900, end=1000`.
@@ -124,15 +151,18 @@ they carry labels:
 **Chromosome names.** `count_windows` raises an error if a sample has fragments but
 shares no chromosome name with the windows, such as `1` against `chr1`. Names that
 match only in part are not reported. This check is also newer than 0.1.0rc2.
+`window_counts` and `region_counts` raise the same kind of error, and warn if the files
+list different chromosomes. If a chromosome used has another length in one of the files,
+they raise an error. csaw warns and uses the shorter length.
 
 **Defaults.**
 
 | Setting | csaw or edgeR | csawpy |
 | --- | --- | --- |
-| Window width | Equal to the spacing, 50 | 150, with spacing 50 |
-| Read extension | 100 | None. Extend fragments first |
-| Low-count filter while counting | Sum of at least 10 | None |
-| Windows at a chromosome end | Kept, cut short | Left out |
+| Window width | Equal to the spacing, 50 | The same in `window_counts`. 150 in `sliding_windows` |
+| Read extension | 100 | The same in `window_counts`. None in `count_windows` |
+| Low-count filter while counting | Sum of at least 10 | The same in `window_counts`. None in `count_windows` |
+| Windows at a chromosome end | Kept, cut short | Left out, unless `partial=True` in `window_counts` |
 | TMM weighting | Off in `normFactors` | On |
 | Merge distance | Must be given | 100 |
 | Rows for the common dispersion | All with at least 5 counts. From 20,000 rows, a subset of 10,000 to 14,999 | All with at least 5 counts |

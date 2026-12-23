@@ -59,6 +59,8 @@ another.
 | [NF-YA chromosome 19, first report](../reports/nfya/summary.md) | Pass | **Fail**: 19 deviances and 1 adjusted p-value | Not in the repository |
 | [NF-YA chromosome 19, after the fix](../reports/nfya-17/summary.md) | Pass | Pass, but neither language makes a call | Not in the repository |
 | [Correlated-window simulation](../reference/simulation/README.md) | Not a separate check | Pass | Not in the repository |
+| [Synthetic BAM files](../reference/bam/README.md) | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Large BAM files](../reports/bam/2026-12-23.md) | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
 | [Windows with an empty group](../reference/determinant/README.md) | Not a separate check | **Fail**: 103 of 30,000 values, with no changed call | Not in the repository |
 
 These comparisons predate this page and were judged by the limits in
@@ -74,10 +76,16 @@ a missing feature. Different defaults are listed in
 
 | Name | csawpy | R |
 | --- | --- | --- |
-| Partial windows | Leaves out windows that pass a chromosome end | `windowCounts` keeps them, cut short |
+| Partial windows | Leaves out windows that pass a chromosome end. `window_counts(partial=True)` keeps them as csaw does | `windowCounts` keeps them, cut short |
 | Empty groups | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
 | Dispersion rows | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
+| Order of BAM counts | Chromosomes in the order of the first file's header | Sorted by name, depending on the locale |
+| Fragment lengths | Sorted | In the order in which pairs were found |
+| Damaged BAM files | An error, also for a missing end-of-file marker | May return partial counts with a message from htslib |
+| Chromosome lengths | An error if BAM files disagree on a chromosome used | A warning, and the shorter length is used |
+| Names in `restrict` | An error if a BAM file does not have one | Ignored |
+| Unpaired data | An error if `pe` asks for pairs and there are none | Zero counts |
 | Missing values | Missing region IDs or p-values raise an error | `combineTests` drops or ignores them |
 | Sample names | Labelled inputs are matched by name, or raise an error | edgeR uses the design and library sizes by position |
-| Chromosome names | An error if a sample shares no name with the windows | `regionCounts` returns zeros |
+| Chromosome names | An error if a sample shares no name with the windows, regions or blacklist | `regionCounts` returns zeros |
