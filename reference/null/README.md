@@ -29,10 +29,20 @@ one fragment is counted in several windows.
 Designs are 2 against 2, 3 against 3 and 5 against 5 samples. `large` has fewer data sets
 because of its running time. The legacy method is too slow for it.
 
+| `rough` (added later) | 80 | 0.04 + 0.5 / mean of the site, and differs more between sites (10 df) | current and legacy | 500 |
+
 A dispersion of 0.07 is a typical value for ChIP-seq in the csaw guide. The other numbers
 are choices of this project, not estimates from a study. The simulation has no batch
 effects, no differences in enrichment quality and no outlier samples, which real studies
 do have. Real error rates can therefore be higher.
+
+**Addition.** `rough` was added on 2026-12-23, when the first 85 data sets of `varying`
+had been made and the first 50, with 2 against 2 samples, had been looked at. One of
+them had a false call. An earlier pilot had found many more, 11 in 50. It had used
+stronger and more variable differences between samples, above all at weak sites. `rough`
+has the dispersions of that pilot, so that this study does not replace it with an easier
+case. It has the same number of data sets, analysis and measures as `varying`, and was
+committed before it was run.
 
 ## Analysis
 
@@ -54,7 +64,7 @@ adjusted after the results are seen.
 
 ## The same data in R
 
-The first 50 data sets of each design in `varying` are also tested in R, starting from
+The first 50 data sets of each design in `varying` and `rough` are also tested in R, starting from
 the kept windows, the bins and the library sizes, with csaw 1.46.0, edgeR 4.10.7 and
 limma 3.68.4. The limits are:
 

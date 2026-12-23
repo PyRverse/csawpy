@@ -50,7 +50,7 @@ def summarize(table):
 
 def main():
     table = pd.concat([pd.read_csv(path) for path in sys.argv[2:]], ignore_index=True)
-    order = {"varying": 0, "constant": 1, "large": 2, "ql": 0, "legacy": 1}
+    order = {"varying": 0, "constant": 1, "large": 2, "rough": 3, "ql": 0, "legacy": 1}
     table = table.sort_values(
         [*KEYS, "number"], key=lambda x: x.map(order) if x.name in KEYS[::2] else x
     )

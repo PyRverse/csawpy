@@ -21,6 +21,7 @@ SCENARIOS = {
     "varying": {"sites": 80, "prior_df": 20, "methods": ["ql", "legacy"]},
     "constant": {"sites": 80, "prior_df": np.inf, "methods": ["ql"]},
     "large": {"sites": 2000, "prior_df": 20, "methods": ["ql"]},
+    "rough": {"sites": 80, "prior_df": 10, "methods": ["ql", "legacy"]},
 }
 SPACE, BIN = 50_000, 10_000  # bases for each site, and bin width
 FRAGMENT = 110
@@ -39,6 +40,8 @@ def simulate(scenario, n, number):
     spread = rng.uniform(60, 200, sites)
     mean = 30 * np.exp(rng.normal(0, 0.7, sites))
     phi = np.full(sites, DISPERSION)
+    if scenario == "rough":
+        phi = 0.04 + 0.5 / mean
     if np.isfinite(settings["prior_df"]):
         phi *= settings["prior_df"] / rng.chisquare(settings["prior_df"], sites)
     fragments = {}
