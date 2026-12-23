@@ -12,9 +12,10 @@ for (path in list.files(dir, "[.]windows[.]csv$", full.names=TRUE)) {
     d <- read.csv(path)
     y <- as.matrix(d[, -(1:3)])
     totals <- fromJSON(paste0(stem, ".json"))
+    bins <- paste0(stem, ".bins.csv")
     # csaw's normFactors calls calcNormFactors like this.
-    factors <- calcNormFactors(as.matrix(read.csv(paste0(stem, ".bins.csv"))),
-                               lib.size=totals, doWeighting=FALSE)
+    factors <- if (!file.exists(bins)) rep(1, ncol(y)) else
+        calcNormFactors(as.matrix(read.csv(bins)), lib.size=totals, doWeighting=FALSE)
     design <- cbind(1, rep(0:1, each=ncol(y) / 2))
     ids <- mergeWindows(GRanges(d$chrom, IRanges(d$start + 1, d$end)), tol=100, max.width=5000)$ids
     finish <- function(fit, method, ...) {
@@ -23,6 +24,7 @@ for (path in list.files(dir, "[.]windows[.]csv$", full.names=TRUE)) {
     }
     x <- estimateDisp(DGEList(y, lib.size=totals, norm.factors=factors), design)
     finish(glmQLFit(x, design, robust=TRUE), "ql")
+    if (!file.exists(paste0(stem, ".legacy.python"))) next
     offset <- log(totals * factors)
     phi <- dispCoxReid(y, design=design, offset=offset, subset=NULL)
     finish(glmQLFit(y, design=design, dispersion=phi, offset=offset, legacy=TRUE, robust=FALSE,

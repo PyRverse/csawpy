@@ -169,7 +169,8 @@ def main():
         if save:
             table = windows.reset_index(drop=True).join(counts.reset_index(drop=True))
             table.to_csv(f"{stem}.windows.csv", index=False)
-            bins.to_csv(f"{stem}.bins.csv", index=False)
+            if scenario != "layout":  # It has no bins, and all its factors are 1.
+                bins.to_csv(f"{stem}.bins.csv", index=False)
             Path(f"{stem}.json").write_text(json.dumps(totals.tolist()))
         pd.DataFrame(rows).to_csv(out, mode="a", header=not out.exists(), index=False)
 
