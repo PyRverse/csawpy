@@ -82,7 +82,8 @@ number. Two names with the same hash at the same place would be confused. This i
 possible in theory and has not been seen.
 
 The reader runs on one thread. [Time and memory](../reports/bam/2026-12-23.md) were
-measured on Linux x86-64 only.
+measured on Linux x86-64 only. One paired-end file with 43 million mapped reads took about
+four minutes of processor time and 250 MB, 1.8 times as long as csaw.
 
 ## Known limitations
 
