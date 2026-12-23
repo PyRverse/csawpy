@@ -26,15 +26,16 @@ analysis yet:
   [simulated data without any difference](https://github.com/PyRverse/csawpy/blob/main/reports/null/2026-12-23.md),
   3 to 12 percent of data sets had a call at FDR 0.05 with edgeR's current method. At most
   5 percent should. With 2 against 2 samples it was 4 to 12 percent, and more replicates
-  did not always help. R made the same calls in the 300 data sets compared. csawpy warns about designs with very few
-  replicates.
+  did not always help. R made the same calls in the 750 data sets compared, but in three
+  of them p-values missed the limit set for the comparison. csawpy warns about designs with
+  very few replicates.
 - **Some csaw functions are missing**, such as local and control filters, weighted
   region tests and annotation.
 
 **Three whole genomes were compared from BAM files to regions**, and csawpy and R made
 [the same calls in all of them](https://github.com/PyRverse/csawpy/blob/main/reports/genome/2026-12-23.md):
 NF-YA (2 against 2 samples, 2,152 regions), H3K9ac (2 against 2, 13,537 regions) and
-paired-end ATAC-seq (8 against 8, 327 regions). This shows agreement with csaw on three
+paired-end ATAC-seq (8 against 8, 327 regions), all with windows of 150 bases. This shows agreement with csaw on three
 studies. It does not show that the calls are true. The newer
 [Bioconductor 3.24](https://github.com/PyRverse/csawpy/blob/main/reports/genome/2026-12-23-csaw-1.48.0.md)
 gives other calls for 308 windows and 33 regions of the H3K9ac data, because edgeR and

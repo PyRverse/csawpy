@@ -127,7 +127,9 @@ percent with edgeR's current method, depending on the setting, and 4 to 7 percen
 legacy method. csawpy warns for two or fewer residual degrees of freedom but still reports
 the results. More replicates did not remove the excess everywhere: with 3 against 3 samples
 it was 3 to 12 percent and with 5 against 5 samples 3 to 8. R made the same calls in
-the 300 data sets compared. Real data can be worse than simulated data.
+the 750 data sets compared. In three of them, p-values missed the limit of the comparison, by
+up to 8.1e-6 relative. Each has a window that is fitted almost exactly, and edgeR's
+own p-values are about as unstable there. Real data can be worse than simulated data.
 
 ### Estimated dispersion with empty groups, legacy method
 

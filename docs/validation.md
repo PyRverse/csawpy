@@ -18,7 +18,8 @@ languages, with [data and limits](../reference/genome/README.md) set beforehand:
 
 **False calls.** A [simulation without true differences](../reports/null/2026-12-23.md) found
 more false calls than FDR 0.05 allows in 6 of 15 settings of the current method and in 2 of
-9 of the legacy method. R agrees in the 300 data sets compared.
+9 of the legacy method. R makes the same calls in the 750
+data sets compared, but p-values missed their limit in three of them.
 
 ## Legacy method
 

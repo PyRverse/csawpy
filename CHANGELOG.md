@@ -35,7 +35,8 @@ New:
   [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
   samples. In a [simulation without true differences](reports/null/2026-12-23.md) up to 12
-  percent of such data sets had a call at FDR 0.05, as in edgeR itself.
+  percent of such data sets had a call at FDR 0.05. R made the same calls in the 750 data
+  sets compared, with p-values over the limit of the comparison in three.
 - [Comparison on three whole genomes](reports/genome/2026-12-23.md) from BAM files to
   regions. No call differs from Bioconductor 3.23. With
   [3.24](reports/genome/2026-12-23-csaw-1.48.0.md) one of three data sets has 341 calls

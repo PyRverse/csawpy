@@ -87,12 +87,12 @@ They are the limits of [reference/quasi](../quasi/README.md) and
 
 **Addition after review.** The comparison above leaves out `constant`, `large` and
 `layout`, and the highest rates of false calls come from the last. On 2026-12-23, after all
-Python results had been published here, the first 50 data sets of each design in these three
+Python results had been reported, the first 50 data sets of each design in these three
 scenarios were added, with the same limits. This is not a blind test for `layout`. A
 reviewer had already tested its data sets 0 to 59 in R with the current method. No call had
 changed, but data sets 3, 38 and 41 with 2 against 2 samples had missed the limit for
-p-values, with differences up to 8.1e-6. **`layout` is therefore expected to fail.** `constant` and
-`large` had not been compared.
+p-values, with differences up to 8.1e-6. **`layout` is therefore expected to fail.**
+`constant` and `large` had not been compared.
 
 For each data set that misses a limit with the current method, `sensitivity.R` measures
 how far R's own p-values move when the samples are reordered, and when its dispersion
@@ -103,7 +103,9 @@ a pass.
 
 [Report of 2026-12-23](../../reports/null/2026-12-23.md): **an excess in 6 of 15 settings
 with the current method and in 2 of 9 with the legacy method.** Up to 12 percent of data
-sets had a false call. R makes the same calls in all 300 data sets compared.
+sets had a false call. R makes the same calls in all 750 data sets compared. **The
+comparison with R fails for `layout`:** p-values missed their limit in the three data sets
+known before. It passes for the other four scenarios.
 
 ## Files
 

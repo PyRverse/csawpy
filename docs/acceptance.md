@@ -71,7 +71,7 @@ another.
 | [Current workflow, NF-YA chromosome 19](../reference/quasi/README.md) | Pass | Pass, starting from R's counts | Not in the repository |
 | [Whole genomes from BAM files](../reports/genome/2026-12-23.md), 3 studies, 3.23 | Pass | Pass, no call differs | No call changes. For p-values, 2.1e-9 at most, less than the largest Python differences |
 | [Whole genomes from BAM files](../reports/genome/2026-12-23-csaw-1.48.0.md), 3 studies, 3.24 | **Fail** for H3K9ac and K562 | **Fail** for H3K9ac, with 341 calls that differ, and for K562, with none | No call changes, but in H3K9ac a p-value of R 3.24 moves by up to 0.35 percent. Python differs by far more. The cause is known: edgeR 5 and limma 4 differ from 3.23 |
-| [Data without true differences](../reports/null/2026-12-23.md), 300 simulated data sets | Not a separate check | Pass, starting from filtered counts | Not in the repository |
+| [Data without true differences](../reports/null/2026-12-23.md), 750 simulated data sets | Not a separate check | **Fail**: p-values in 3 data sets, with no changed call | In these three, R moves by up to 1.6e-6 with samples reordered, and by up to 3.4e-5 if its dispersion changes by 1e-10 or less |
 | [Background filter from window counts](../reference/filter/README.md) | Pass | Not a test of calls | Not in the repository |
 
 The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
