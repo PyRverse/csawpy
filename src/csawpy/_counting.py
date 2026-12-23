@@ -19,6 +19,9 @@ from ._intervals import _intervals
 from ._labels import few, reorder
 from ._reads import PairedReads, ReadParam, SeenReads, single_reads, whole_number
 
+# The largest position in a BAM file. Far larger lengths would overflow.
+_LONGEST = 2**31 - 1
+
 BamFiles = str | os.PathLike | Sequence[str | os.PathLike] | Mapping[str, object]
 
 
@@ -170,6 +173,10 @@ class _Library:
         return round(self.bases / self.total) if self.total else pd.NA
 
 
+def _length(value, name, least=1):
+    return whole_number(value, name, least, _LONGEST)
+
+
 def _open(bam_files):
     if isinstance(bam_files, (str, os.PathLike)):
         bam_files = [bam_files]
@@ -256,7 +263,7 @@ def _libraries(bam_files, ext, param):
         lengths = [None if pd.isna(value) else value for value in ext]
         if len(lengths) != len(bams):
             raise ValueError("ext must have one length for each BAM file")
-    lengths = [None if e is None else whole_number(e, "ext", 1) for e in lengths]
+    lengths = [None if e is None else _length(e, "ext") for e in lengths]
     libraries = [
         _Library(name, bam, e)
         for (name, bam), e in zip(bams.items(), lengths, strict=True)
@@ -341,10 +348,10 @@ def window_counts(
     either way. ``param`` chooses the reads, see ``ReadParam``.
     """
     param = ReadParam() if param is None else param
-    spacing = whole_number(spacing, "spacing", 1)
-    width = spacing if width is None else whole_number(width, "width", 1)
-    shift = whole_number(shift, "shift", 0)
-    final_ext = None if final_ext is None else whole_number(final_ext, "final_ext", 1)
+    spacing = _length(spacing, "spacing")
+    width = spacing if width is None else _length(width, "width")
+    shift = _length(shift, "shift", 0)
+    final_ext = None if final_ext is None else _length(final_ext, "final_ext")
     if isinstance(filter, bool) or not isinstance(filter, Real) or np.isnan(filter):
         raise ValueError("filter must be a number")
     if not isinstance(bin, bool) or not isinstance(partial, bool):
@@ -399,16 +406,17 @@ def region_counts(
     overlaps. The other arguments are those of ``window_counts``. Library sizes
     include all chromosomes used, not only those with regions.
 
-    Regions that share no chromosome name with the BAM files raise an error. If only
-    some are on chromosomes that are not counted, there is a warning, and they get
-    zeros as in csaw.
+    Regions that share no chromosome name with the BAM files raise an error. Regions
+    on chromosomes that are not counted, for example because of ``restrict``, get
+    zeros as in csaw, with a warning.
     """
     param = ReadParam() if param is None else param
-    final_ext = None if final_ext is None else whole_number(final_ext, "final_ext", 1)
+    final_ext = None if final_ext is None else _length(final_ext, "final_ext")
     windows = _intervals(regions)
     libraries, sizes = _libraries(bam_files, ext, param)
     if len(windows):
-        names = _require_overlap(windows["chrom"], sizes, "regions")
+        known = dict.fromkeys(name for lib in libraries for name in lib.bam.names)
+        names = _require_overlap(windows["chrom"], known, "regions")
         absent = [name for name in names if name not in sizes]
         if absent:
             warnings.warn(

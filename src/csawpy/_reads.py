@@ -21,13 +21,15 @@ _NOT_PRIMARY = 0x100 | 0x800  # secondary and supplementary alignments
 _DUPLICATE = 0x400
 
 
-def whole_number(value, name, least):
-    """Return ``value`` as an int, or raise if it is not whole or too small."""
+def whole_number(value, name, least, most=None):
+    """Return ``value`` as an int, or raise if it is not whole or out of range."""
     number = isinstance(value, Real) and not isinstance(value, bool)
     if not number or not float(value).is_integer():
         raise ValueError(f"{name} must be an integer")
     if value < least:
         raise ValueError(f"{name} must be at least {least}")
+    if most is not None and value > most:
+        raise ValueError(f"{name} must be at most {most}")
     return int(value)
 
 

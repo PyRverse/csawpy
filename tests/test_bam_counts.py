@@ -174,6 +174,17 @@ def test_interval_names(files):
     assert empty.counts.shape == (0, 4) and empty.library_sizes.eq(80).all()
 
 
+def test_regions_that_restrict_leaves_out(files):
+    """The names match, so this is not an error. csaw returns zeros too."""
+    regions = pd.DataFrame({"chrom": ["chr10"], "start": [0], "end": [900]})
+    param = cs.ReadParam(restrict="chr2")
+    with pytest.warns(UserWarning, match="regions on 'chr10' get zero counts"):
+        result = cs.region_counts(files, regions, param=param)
+    expected = cs.window_counts(files, param=param).library_sizes
+    assert result.counts.to_numpy().tolist() == [[0] * 4]
+    assert result.library_sizes.equals(expected) and expected.gt(0).all()
+
+
 def test_blacklist_needs_the_whole_read(tmp_path):
     path = write_bam(
         tmp_path / "x.bam",
@@ -236,6 +247,12 @@ def test_invalid_read_settings(options):
         {"final_ext": 0},
         {"shift": -1},
         {"shift": 50},
+        {"ext": 2**31},
+        {"ext": [100, 100, 100, 2**63 - 1]},
+        {"final_ext": 2**31},
+        {"width": 2**63 - 1},
+        {"spacing": 2**70},
+        {"spacing": 2**63, "shift": 2**62},
         {"filter": np.nan},
         {"filter": True},
         {"bin": 1},
@@ -247,6 +264,16 @@ def test_invalid_window_settings(files, options):
         cs.window_counts(files, **options)
     with pytest.raises(TypeError, match="ReadParam"):
         cs.window_counts(files, param={"minq": 10})
+
+
+def test_longest_lengths(files):
+    """Lengths up to the largest BAM position cover a whole chromosome."""
+    longest = 2**31 - 1
+    result = cs.window_counts(files, width=longest, ext=longest, filter=0, partial=True)
+    assert (result.windows["end"] == result.windows["chrom"].map(CHROMS)).all()
+    ends = cs.window_counts(files, ext=max(CHROMS.values()), filter=0)
+    far = cs.window_counts(files, ext=longest, filter=0)
+    pd.testing.assert_frame_equal(far.counts, ends.counts)
 
 
 def test_equal_settings_in_other_types(files):
