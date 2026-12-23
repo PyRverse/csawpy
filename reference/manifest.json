@@ -11,5 +11,17 @@
   "two-group-expected.csv": "c163a37e6989984bb7370d4a11b7e0c891efab0e87865ed54991c0c4bed05f8a",
   "two-group-input.json": "ecefac3708849aaaf6a3075fbdb5e464e10f4acdf2eba071d5fe9952efab23e6",
   "zeros-expected.csv": "8b75f8a6974e9f5b83391c4c65ece7c863e4ead1a3a6889aa7e0f7a12d78ed0a",
-  "zeros-input.json": "77b958917909ab4efd89c3ce9301cc4b1bc09cf96ab5491c4520ba4d59cc1737"
+  "zeros-input.json": "77b958917909ab4efd89c3ce9301cc4b1bc09cf96ab5491c4520ba4d59cc1737",
+  "bam/discard.csv": "1f1950bf501fb18ac718bbc8123ab747f5d244a661f275488589f631822b19fb",
+  "bam/expected.json": "aca3fe0687c070c4c5d567f1cb1b60c1782776d3f2f2afd060f5742bbe5ebe4a",
+  "bam/paired-a.bam": "cbb5b41ab44f2c6565b0e9b3ca678771ed74ba1d6b7a0da1933f3d14efec2dff",
+  "bam/paired-a.bam.bai": "6b8bec180abfb348665980d9866ee578ff0a7f82377a185d59bf49ac39dd20a6",
+  "bam/paired-b.bam": "de2dfac77951c5e76a7f751d44e9adffe2984c5aeeada464dccfab2e0ccf7e24",
+  "bam/paired-b.bam.bai": "a8c3156d8a75aa3d3114ffbadf3dced9246b5f0f43280e59052d72b05be64357",
+  "bam/paired-htslib.bam": "1a384a323e13c9e2fec5da09c7f89e0d0152b689a5b3b57390d455b4d0be83e7",
+  "bam/paired-htslib.bam.bai": "b239b5dc905b9b3bcaeaa8937a6f08ff88c713605a3ad6c3e52ba532019ff302",
+  "bam/single-a.bam": "f322c1acf821081d9f27ef7f31b304b548a6252d3afcb73854bd4e0ddbae230a",
+  "bam/single-a.bam.bai": "46f29176e7ec4f00e31be271f3dcdc5d97006b085afc922136adc39b4008cab1",
+  "bam/single-b.bam": "e06616ac590e5089587013ef9b83a28b3925da8bbdfc3eff097bda36b25e0631",
+  "bam/single-b.bam.bai": "be0abee356ce8b7327f7d7cbd8654809745abe6c827fd2c95b6f064f084b42f8"
 }
