@@ -4,7 +4,8 @@
 Adapted from edgeR 4.10.7 (GPL >= 2): glm.c, compute_nbdev.c, compute_apl.c,
 add_prior_count.c, compute_cpm.c, estimateDisp.R, dispCoxReid.R and systematicSubset.R.
 The solvers keep edgeR's starting values, damping and stopping rules, because results
-near a boundary depend on them.
+near a boundary depend on them. edgeR gives up after a fixed number of steps; the few
+rows left then are finished here by Newton's method.
 """
 
 import numpy as np
@@ -90,6 +91,60 @@ def one_way_groups(design):
     return first, np.ravel(group)
 
 
+def _finish(y, offset, phi, design, beta):
+    """Bring fits that scoring left unfinished to the maximum of the likelihood.
+
+    Fisher scoring can swing around the maximum when counts are very dispersed. The
+    likelihood is concave in the coefficients, so Newton steps with the observed
+    information, halved until the likelihood stops falling, do reach it.
+    """
+    products = (design[:, :, None] * design[:, None, :]).reshape(len(design), -1)
+    p = design.shape[1]
+
+    def likelihood(rows, beta):
+        eta = offset[rows] + beta @ design.T
+        with np.errstate(over="ignore", invalid="ignore"):
+            mean, f = np.exp(eta), phi[rows]
+            log = np.log1p(f * mean)
+            size = np.divide(log, f, out=mean.copy(), where=f > 0)
+            return np.sum(y[rows] * (eta - log) - size, axis=1), mean
+
+    beta, active = beta.copy(), np.arange(len(y))
+    value, mean = likelihood(active, beta)
+    for _ in range(200):
+        scale = 1 + phi[active] * mean
+        score = ((y[active] - mean) / scale) @ design
+        weight = mean / scale * ((1 + phi[active] * y[active]) / scale)
+        information = (weight @ products).reshape(-1, p, p)
+        damping = 1e-13 * np.einsum("nii->ni", information).max(axis=1) + 1e-13
+        step = _solve_damped(information, score, damping)
+        gain = np.sum(score * step, axis=1)
+        go = ~(gain < 1e-10)
+        for _ in range(60):
+            i = np.flatnonzero(go)
+            if not len(i):
+                break
+            new = beta[active[i]] + step[i]
+            new_value, new_mean = likelihood(active[i], new)
+            better = new_value >= value[i]
+            j = i[better]
+            beta[active[j]] = new[better]
+            value[j], mean[j] = new_value[better], new_mean[better]
+            go[j] = False
+            step[i[~better]] /= 2
+        # Without a better point the fit is as good as rounding allows, if edgeR's own
+        # stopping rule holds as well.
+        more = np.where(go, ~(gain < 1e-6), ~(gain < 1e-10))
+        if go[more].any():
+            break
+        active, value, mean = active[more], value[more], mean[more]
+        if not len(active):
+            return beta
+    raise RuntimeError(
+        f"negative-binomial fit failed to converge for {len(active)} windows"
+    )
+
+
 def fit_mean(y, offset, dispersion, start=None):
     """Fit one log mean to each row by Fisher scoring, as mglmOneGroup.
 
@@ -113,10 +168,15 @@ def fit_mean(y, offset, dispersion, start=None):
         step = ((y - mean) / variance).sum(axis=1) / (mean / variance).sum(axis=1)
         current = current + step
         beta[active] = current
-        more = np.abs(step) >= 1e-10
+        more = ~(np.abs(step) < 1e-10)
         if not more.all():
             active, current = active[more], current[more]
             y, size, phi = y[more], size[more], phi[more]
+    if len(active):
+        ratio = np.log((y / size).mean(axis=1))
+        current = np.where(np.isfinite(current), current, ratio)[:, None]
+        one = np.ones((y.shape[1], 1))
+        beta[active] = _finish(y, np.log(size), phi, one, current)[:, 0]
     return beta
 
 
@@ -166,7 +226,7 @@ def _null_start(y, offset, phi, design):
     return level[:, None] * ones
 
 
-def _fit_levenberg(y, offset, phi, design, start):
+def _fit_levenberg(y, offset, phi, design, start, finish):
     """Fisher scoring with Levenberg damping, as fit_leven_vec in glm.c."""
     n, p = len(y), design.shape[1]
     coefficients = np.full((n, p), np.nan)
@@ -233,14 +293,18 @@ def _fit_levenberg(y, offset, phi, design, start):
         active, y, offset, phi, top = (v[go] for v in (active, y, offset, phi, top))
         beta, mean, dev = beta[go], mean[go], dev[go]
         damping, largest = damping[go], largest[go]
+    if finish:
+        beta = _finish(y, offset, phi, design, beta)
+        mean = np.exp(offset + beta @ design.T)
     coefficients[active], means[active] = beta, mean
     return coefficients, means
 
 
-def fit(y, offset, dispersion, design, start=None):
+def fit(y, offset, dispersion, design, start=None, *, finish=True):
     """Fit each row and return its coefficients, on the natural log scale, and means.
 
-    ``start`` takes coefficients from an earlier fit. Groups without counts get very
+    ``start`` takes coefficients from an earlier fit. ``finish=False`` keeps rows where
+    edgeR gives up, near the maximum, as they are. Groups without counts get very
     negative coefficients and means of zero.
     """
     offset = _offsets(offset, y.shape)
@@ -250,7 +314,7 @@ def fit(y, offset, dispersion, design, start=None):
     phi = _dispersions(dispersion, y.shape)
     first, group = one_way_groups(design)
     if group is None:
-        return _fit_levenberg(y, offset, phi, design, start)
+        return _fit_levenberg(y, offset, phi, design, start, finish)
     levels = np.empty((len(y), p))
     if start is not None:
         start = start @ design[first].T
@@ -323,8 +387,11 @@ def _half_log_determinant(matrix):
 
 
 def adjusted_profile_likelihood(y, offset, dispersion, design, start=None):
-    """Return the Cox-Reid adjusted log-likelihood of each row, and its coefficients."""
-    coefficients, mean = fit(y, offset, dispersion, design, start)
+    """Return the Cox-Reid adjusted log-likelihood of each row, and its coefficients.
+
+    Unfinished fits are kept, so that estimated dispersions follow edgeR closely.
+    """
+    coefficients, mean = fit(y, offset, dispersion, design, start, finish=False)
     value = log_likelihood(y, mean, dispersion)
     weight = mean / (1 + _dispersions(dispersion, y.shape) * mean)
     p = design.shape[1]
