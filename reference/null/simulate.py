@@ -22,6 +22,7 @@ SCENARIOS = {
     "constant": {"sites": 80, "prior_df": np.inf, "methods": ["ql"]},
     "large": {"sites": 2000, "prior_df": 20, "methods": ["ql"]},
     "rough": {"sites": 80, "prior_df": 10, "methods": ["ql", "legacy"]},
+    "layout": {"sites": 200, "prior_df": 10, "methods": ["ql", "legacy"]},
 }
 SPACE, BIN = 50_000, 10_000  # bases for each site, and bin width
 FRAGMENT = 110
@@ -84,6 +85,25 @@ def tables(fragments, size):
     return counts[keep], windows[keep], bins, totals
 
 
+def layout_tables(n, number):
+    """Return counts drawn directly for four windows at each site. See README.md."""
+    rng = np.random.default_rng([20261223, list(SCENARIOS).index("layout"), n, number])
+    sites = SCENARIOS["layout"]["sites"]
+    mean = 20 * np.exp(rng.normal(0, 0.8, sites))
+    phi = (0.04 + 0.5 / mean) * 10 / rng.chisquare(10, sites)
+    depth = rng.permutation(np.linspace(0.8, 1.2, 2 * n))
+    level = rng.gamma(1 / phi, phi, (2 * n, sites)).T[:, None]
+    # Five pieces of a site. A window has two of them and shares one with the next.
+    piece = rng.gamma(50, 1 / 50, (sites, 5, 2 * n))
+    pieces = rng.poisson(mean[:, None, None] / 2 * depth * level * piece)
+    names = [f"{group}{i + 1}" for group in "ab" for i in range(n)]
+    counts = pieces[:, :4] + pieces[:, 1:]
+    counts = pd.DataFrame(counts.reshape(-1, 2 * n), columns=names)
+    start = np.add.outer(np.arange(sites) * SPACE, np.arange(4) * 75).ravel()
+    windows = pd.DataFrame({"chrom": "chr1", "start": start, "end": start + 150})
+    return counts, windows, pd.Series((1e6 * depth).astype(int), index=names)
+
+
 def summary(p):
     fdr = np.asarray(
         cs.combine_tests(np.arange(len(p)), pd.DataFrame({"PValue": p})).FDR
@@ -101,8 +121,12 @@ def main():
     out = Path(sys.argv[5])
     save = Path(sys.argv[6]) if len(sys.argv) > 6 else None
     for number in range(first, last):
-        counts, windows, bins, totals = tables(*simulate(scenario, n, number))
-        factors = pd.Series(cs.tmm_factors(bins, totals), index=totals.index)
+        if scenario == "layout":
+            counts, windows, totals = layout_tables(n, number)
+            factors = pd.Series(1.0, index=totals.index)
+        else:
+            counts, windows, bins, totals = tables(*simulate(scenario, n, number))
+            factors = pd.Series(cs.tmm_factors(bins, totals), index=totals.index)
         design = pd.DataFrame({"all": 1, "b": [0] * n + [1] * n}, index=totals.index)
         rows = []
         for method in SCENARIOS[scenario]["methods"]:

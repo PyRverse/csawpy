@@ -26,6 +26,7 @@ one fragment is counted in several windows.
 | `constant` | 80 | 0.07 at every site | current | 500 |
 | `large` | 2,000 | as `varying` | current | 200 |
 | `rough` (added later) | 80 | 0.04 + 0.5 / mean of the site, and differs more between sites (10 df) | current and legacy | 500 |
+| `layout` (added last) | 200 | as `rough` | current and legacy | 500 |
 
 Designs are 2 against 2, 3 against 3 and 5 against 5 samples. `large` has fewer data sets
 because of its running time. The legacy method is too slow for it.
@@ -42,6 +43,15 @@ stronger and more variable differences between samples, above all at weak sites.
 has the dispersions of that pilot, so that this study does not replace it with an easier
 case. It has the same number of data sets, analysis and measures as `varying`, and was
 committed before it was run.
+
+**Second addition.** `layout` was added on the same day, after the results of all other
+scenarios had been seen. In `rough`, 41 of 500 data sets with 2 against 2 samples had a
+false call, 8 percent and not the pilot's 22. `layout` repeats the other features of the
+pilot: 200 sites with four windows each, every window sharing half its reads with the
+next, a lower median of 20 reads, no background, no filter, and sequencing depths that are
+known and need no TMM factors. Counts are drawn directly. If the pilot was typical, about 22
+percent will have a call. It has the same number of data sets, analysis of p-values and
+measures, and was committed before it was run. It is not compared with R.
 
 ## Analysis
 

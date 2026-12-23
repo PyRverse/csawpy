@@ -23,7 +23,7 @@ def wilson(hits, n, z=1.959964):
 def summarize(table):
     rows = []
     for keys, group in table.groupby(KEYS, sort=False):
-        failed = group.error.fillna("") != ""
+        failed = group.error.notna()
         good = group[~failed]
         for level in ("region", "window"):
             calls = good[f"{level}_calls"]
@@ -50,7 +50,15 @@ def summarize(table):
 
 def main():
     table = pd.concat([pd.read_csv(path) for path in sys.argv[2:]], ignore_index=True)
-    order = {"varying": 0, "constant": 1, "large": 2, "rough": 3, "ql": 0, "legacy": 1}
+    order = {
+        "varying": 0,
+        "constant": 1,
+        "large": 2,
+        "rough": 3,
+        "layout": 4,
+        "ql": 0,
+        "legacy": 1,
+    }
     table = table.sort_values(
         [*KEYS, "number"], key=lambda x: x.map(order) if x.name in KEYS[::2] else x
     )

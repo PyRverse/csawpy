@@ -37,3 +37,13 @@ def test_intervals():
     for hits, n in ((0, 500), (31, 500), (200, 200)):
         expected = binomtest(hits, n).proportion_ci(method="wilson")
         assert wilson(hits, n) == pytest.approx((expected.low, expected.high), abs=1e-7)
+
+
+def test_direct_counts_have_the_stated_mean():
+    simulate = load("simulate")
+    counts, windows, totals = simulate.layout_tables(3, 0)
+    assert counts.shape == (800, 6)
+    assert len(windows) == 800
+    assert totals.is_unique
+    many = [simulate.layout_tables(2, i)[0].to_numpy().mean() for i in range(20)]
+    assert np.mean(many) == pytest.approx(20 * np.exp(0.8**2 / 2), rel=0.1)
