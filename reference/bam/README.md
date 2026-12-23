@@ -33,3 +33,11 @@ There is no tolerance. For each call in `expected.json`:
 `tests/test_bam_reference.py` checks this, also with every block read separately.
 The counting code had matched csaw on other simulated files before these limits were
 written, so they describe what was expected.
+
+## Large files
+
+`large.R` and `compare_large.py` run the same calls in csaw and csawpy on real files,
+which are not in the repository. A JSON file names the files, their SHA-256 sums and the
+calls. The limits are the same: every window, count, library size, fragment length and
+pairing number must be equal. Time and memory are recorded, without a limit. The dated
+reports are in `reports/bam/`.
