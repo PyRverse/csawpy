@@ -12,6 +12,7 @@ import pandas as pd
 from scipy import linalg, optimize, special, stats
 
 from ._intervals import merge_windows
+from ._labels import check_same_order, match_samples, reorder
 
 
 def _counts(counts):
@@ -72,8 +73,14 @@ def tmm_factors(
 
     For a binding workflow, estimate these on background bins with mapped-fragment
     library sizes, then apply the factors to the selected windows.
+
+    With counts as a DataFrame, a library_sizes Series is matched to its columns by
+    name. The result is a plain array in the column order of ``counts``. If the
+    windows list the samples in another order, label it first:
+    ``pd.Series(factors, index=counts.columns)``.
     """
     y = _counts(counts)
+    (library_sizes,) = match_samples(counts, library_sizes=library_sizes)
     lib = _positive_vector(
         y.sum(axis=0) if library_sizes is None else library_sizes,
         y.shape[1],
@@ -125,8 +132,12 @@ def tmm_factors(
 
 
 def filter_windows(counts, library_sizes, *, min_cpm=1.0, min_samples=2):
-    """Simple abundance filter, explicitly distinct from csaw filterWindowsGlobal."""
+    """Simple abundance filter, explicitly distinct from csaw filterWindowsGlobal.
+
+    A library_sizes Series is matched to the columns of a counts DataFrame by name.
+    """
     y = _counts(counts)
+    (library_sizes,) = match_samples(counts, library_sizes=library_sizes)
     lib = _positive_vector(library_sizes, y.shape[1], "library_sizes")
     if (
         not np.isfinite(min_cpm)
@@ -252,8 +263,12 @@ def estimate_dispersion(
 
     Matches the unweighted, unsubsampled edgeR dispCoxReid objective on [0,4].
     This is a common dispersion, not edgeR's trended/tagwise dispersion pipeline.
+    Labelled inputs are matched by sample name, as in ``test_windows``.
     """
     y = _counts(counts)
+    design, library_sizes, norm_factors = match_samples(
+        counts, design=design, library_sizes=library_sizes, norm_factors=norm_factors
+    )
     x = _design(design, y.shape[1])
     lib = _positive_vector(library_sizes, y.shape[1], "library_sizes")
     norm = (
@@ -298,8 +313,29 @@ def test_windows(
     With dispersion=None, estimate a common Cox-Reid dispersion. This does not
     implement current edgeR v4 adjusted deviances or robust/trended moderation.
     All-zero windows receive p=1; failed numerical fits raise an error.
+
+    Labels are matched by name and put in the order of ``counts``: the index of a
+    design DataFrame and of library_sizes and norm_factors Series against the
+    columns of a counts DataFrame, the index of a contrast Series against the
+    columns of a design DataFrame, and the index of a dispersion Series against the
+    rows of a counts DataFrame. Different, duplicate or missing names raise a
+    ValueError, and so does a default 0, 1, 2, ... index facing real names. If counts
+    is a plain array, the labelled sample inputs must agree in names and order.
+    Plain arrays and lists are used by position, and so is any label with nothing to
+    be compared with, such as a dispersion Series next to a plain counts array.
     """
     y = _counts(counts)
+    if isinstance(design, pd.DataFrame):
+        contrast = reorder(
+            contrast, design.columns, "contrast", "design", "coefficient names"
+        )
+    design, library_sizes, norm_factors = match_samples(
+        counts, design=design, library_sizes=library_sizes, norm_factors=norm_factors
+    )
+    if isinstance(counts, pd.DataFrame):
+        dispersion = reorder(
+            dispersion, counts.index, "dispersion", "counts", "window labels"
+        )
     x = _design(design, y.shape[1])
     c = np.asarray(contrast, dtype=float)
     if c.shape != (x.shape[1],) or not np.all(np.isfinite(c)) or not np.any(c != 0):
@@ -378,6 +414,10 @@ def test_windows(
     return table
 
 
+# The public name starts with "test_", so pytest would otherwise collect it.
+test_windows.__test__ = False
+
+
 def combine_tests(ids, table):
     """Unweighted Simes p-values per region, then BH across regions.
 
@@ -421,11 +461,19 @@ def analyze(
     norm_factors=None,
     merge_gap=100,
 ):
-    """Test already abundance-filtered windows and aggregate every tested window."""
+    """Test already abundance-filtered windows and aggregate every tested window.
+
+    Labelled inputs are matched by name, as in ``test_windows``. With plain counts, a
+    dispersion Series must have the same index as ``windows``, in the same order.
+    """
     if len(counts) != len(windows):
         raise ValueError("counts and windows must have the same number of rows")
     if isinstance(counts, pd.DataFrame) and not counts.index.equals(windows.index):
         raise ValueError("counts and windows DataFrame indices must match in order")
+    if not isinstance(counts, pd.DataFrame) and isinstance(dispersion, pd.Series):
+        check_same_order(
+            {"windows": windows.index, "dispersion": dispersion.index}, "window labels"
+        )
     clusters = merge_windows(windows, tol=merge_gap)
     tests = test_windows(
         counts,

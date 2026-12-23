@@ -10,6 +10,37 @@ benchmark, with failures and exclusions listed in the
 [release evidence](https://github.com/PyRverse/csawpy/blob/main/docs/release-0.1.0rc2.md). It has not had independent
 scientific review or genome-wide validation.
 
+## What works and what is missing
+
+csawpy is an independent port. The authors of csaw did not make or endorse it. It
+follows csaw 1.46.0 and edgeR 4.10.7 (Bioconductor 3.23).
+
+It can count prepared fragments in windows, compute weighted TMM factors, test
+windows with one contrast, merge them into regions and combine their p-values. It
+cannot replace csaw for a normal analysis yet:
+
+- **It cannot read BAM files.** Fragments must be prepared with another tool.
+- **It uses edgeR's older quasi-likelihood method**, not the current robust one that
+  the csaw guide uses. The two can call different windows.
+- **It is slow for whole genomes.** With an estimated dispersion, 1,000 windows took
+  8 to 17 seconds on a busy machine. A genome can have hundreds of thousands.
+- **csaw's filters, loess offsets and full region tables are missing.**
+  `filter_windows` is a simple CPM rule, not a csaw filter.
+- **False positives are possible in small studies.** In a pilot with 50 simulated
+  data sets of 2 against 2 samples and no true difference, 6 had at least one call
+  at FDR 0.05. edgeR had the same 6 with the same older method and 11 with its
+  version 4 default. The pilot is too small to show which method is better or that
+  errors are controlled. Matching R does not prove a call right.
+
+The speed figure and the pilot are trial runs. They are not archived in the
+repository.
+
+See [Coming from R](https://github.com/PyRverse/csawpy/blob/main/docs/coming-from-r.md)
+for every csaw function, and
+[How results are judged against R](https://github.com/PyRverse/csawpy/blob/main/docs/acceptance.md).
+
+## Install and run
+
 ```sh
 python -m pip install csawpy==0.1.0rc2
 ```
@@ -67,7 +98,16 @@ strategy, and abundance filter for the experiment before interpreting results.
 
 Coordinates are zero-based, half-open. Counts have windows in rows and samples
 in columns. `region_ids` correspond to input window order, including unsorted
-input. Both design and contrast are positional; align sample order explicitly.
+input.
+
+Samples are matched by name when counts is a DataFrame and the design is a DataFrame,
+or library sizes and factors are Series. Another order is corrected. Different,
+duplicate or missing names raise an error, and so do pandas' default labels 0, 1, 2,
+... facing real names. A contrast Series is matched to the design columns. Plain
+arrays and lists are used by position, so check their order. `tmm_factors` returns a
+plain array in the order of its counts columns. **Version 0.1.0rc2 does not do this:
+it uses every input by position.**
+[Details](https://github.com/PyRverse/csawpy/blob/main/docs/coming-from-r.md#main-differences).
 
 ## Statistical contract
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **Labelled inputs are matched by name.** Design rows, library sizes, normalization
+  factors, contrasts and per-window dispersions given as pandas objects are put in
+  the order they belong in. Before, they were used by position, so a different order
+  gave wrong results without an error. Different, duplicate or missing names now
+  raise a `ValueError`, including pandas' default labels facing real names. Code that
+  mixed named and unnamed tables must set the names or pass `to_numpy()`. Results
+  for inputs already in the same order are unchanged.
+- `count_windows` raises a `ValueError` if a sample has fragments but shares no
+  chromosome name with the windows. It returned zeros before.
+- Empty fragment tables whose `chrom` column has pandas' `string` or `category` type
+  count as zero. They raised a `TypeError` before.
+- pytest no longer collects `test_windows` when a test file imports it.
+- New pages: [Coming from R](docs/coming-from-r.md) and
+  [How results are judged against R](docs/acceptance.md). The README lists the main
+  limits near the top.
+
 ## 0.1.0rc2
 
 - Common dispersion no longer depends on rounding when a window has no counts in
