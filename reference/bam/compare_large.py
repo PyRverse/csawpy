@@ -118,7 +118,7 @@ def main():
         "platform": f"{platform.system()} {platform.machine()}",
         "numpy": np.__version__,
         "pandas": pd.__version__,
-        "csaw": "1.46.0",
+        "csaw": sorted({case["R"]["csaw"] for case in results.values()}),
     }
     # Settings go into the report with file names only.
     calls = {

@@ -41,4 +41,17 @@ written, so they describe what was expected.
 which are not in the repository. A JSON file names the files, their SHA-256 sums and the
 calls. The limits are the same: every window, count, library size, fragment length and
 pairing number must be equal. Time and memory are recorded, without a limit. The dated
-reports are in `reports/bam/`.
+reports are in `reports/bam/`. `intervals.py` writes the made-up regions and the mouse
+blacklist.
+
+## Bioconductor 3.24
+
+[acceptance.md](../../docs/acceptance.md) asks for a comparison of new file readers with
+csaw 1.48.0. The limits are the same and were written down before the runs: csaw 1.48.0
+must give every number in `expected.json`, and csawpy must equal csaw 1.48.0 in every
+call on the large files.
+
+```sh
+Rscript --vanilla reference/bam/generate.R OTHER.json
+python reference/bam/compare_versions.py OTHER.json REPORT.json
+```

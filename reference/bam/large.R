@@ -2,7 +2,7 @@
 # Usage: Rscript --vanilla large.R CONFIG.json OUT_DIR
 # See README.md. compare_large.py reads the results.
 suppressPackageStartupMessages({library(csaw); library(GenomicRanges); library(jsonlite)})
-stopifnot(packageVersion("csaw")=="1.46.0")
+stopifnot(as.character(packageVersion("csaw")) %in% c("1.46.0", "1.48.0"))
 args <- commandArgs(trailingOnly=TRUE)
 config <- fromJSON(args[1], simplifyVector=FALSE)
 out <- args[2]
@@ -42,7 +42,7 @@ for (name in only) {
         save(c(x$totals, x$ext, x$rlen), name, "columns")
         rows <- nrow(x)
     }
-    record <- list(rows=rows, cpu_seconds=round(sum(time[1:2]), 1), elapsed_seconds=round(time[[3]], 1), peak_mb=round(peak()))
+    record <- list(csaw=as.character(packageVersion("csaw")), rows=rows, cpu_seconds=round(sum(time[1:2]), 1), elapsed_seconds=round(time[[3]], 1), peak_mb=round(peak()))
     write_json(record, file.path(out, paste0(name, ".run.json")), auto_unbox=TRUE)
     cat(name, unlist(record), "\n")
 }
