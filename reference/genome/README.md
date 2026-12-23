@@ -26,7 +26,7 @@ not been used with csawpy in any form.
 
 `k562` has all libraries of the panobinostat series and of the control experiments that
 ENCODE names for them. ENCODE marks these libraries as having extremely low read depth,
-about 1 to 6 million read pairs each. They are useful to compare two programs, and not
+about 0.8 to 6 million read pairs each. They are useful to compare two programs, and not
 to study the drug. ENCODE had removed duplicates and poor alignments from these files.
 
 `datasets.json` has file names, SHA-256 checksums and every setting. The files are not in

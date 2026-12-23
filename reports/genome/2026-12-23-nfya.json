@@ -1,0 +1,338 @@
+{
+  "data": "nfya",
+  "pass": true,
+  "numbers of rows, Python and R": {
+    "windows": [
+      13726159,
+      13726159
+    ],
+    "bins": [
+      258982,
+      258982
+    ],
+    "kept": [
+      32063,
+      32063
+    ],
+    "window calls": [
+      11495,
+      11495
+    ],
+    "regions": [
+      5923,
+      5923
+    ],
+    "region calls": [
+      2152,
+      2152
+    ]
+  },
+  "smallest distance of an FDR from 0.05 in R": {
+    "windows": 8.299984784215786e-06,
+    "regions": 5.469787613963245e-05
+  },
+  "median relative difference of window p-values": 2.0453416738064334e-11,
+  "checks": {
+    "library sizes": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "windows: coordinates": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "windows: counts": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "bins: coordinates": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "bins: counts": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "filter values": {
+      "value": 6.092903959142859e-13,
+      "limit": 1e-10,
+      "pass": true
+    },
+    "kept windows": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "TMM factors, relative": {
+      "value": 0.0,
+      "limit": 1e-12,
+      "pass": true
+    },
+    "common dispersion, relative": {
+      "value": 8.444356325298941e-13,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "window p-values, relative": {
+      "value": 1.5089083316155438e-09,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "window p-values, log10 if tiny": {
+      "value": 1.0564047414618472e-09,
+      "limit": 1e-05,
+      "pass": true
+    },
+    "log2 fold change": {
+      "value": 1.7183199307879704e-11,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "average log2 CPM": {
+      "value": 5.218603327250548e-13,
+      "limit": 1e-09,
+      "pass": true
+    },
+    "window calls": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: coordinates": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: combined num.tests": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: combined num.up.logFC": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: combined num.down.logFC": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: combined direction": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: combined window": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "region p-values, combined, relative": {
+      "value": 1.5089082205932414e-09,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "region p-values, combined, log10 if tiny": {
+      "value": 1.0132250594097059e-09,
+      "limit": 1e-05,
+      "pass": true
+    },
+    "region calls, combined": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: best num.tests": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: best num.up.logFC": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: best num.down.logFC": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: best direction": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "regions: best window": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "region p-values, best, relative": {
+      "value": 1.5089083316155438e-09,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "region p-values, best, log10 if tiny": {
+      "value": 1.0564047414618472e-09,
+      "limit": 1e-05,
+      "pass": true
+    },
+    "region calls, best": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "same inputs: window p-values, relative": {
+      "value": 1.5091285998636295e-09,
+      "limit": 1e-06,
+      "pass": true
+    },
+    "same inputs: window p-values, log10 if tiny": {
+      "value": 1.0563940833208108e-09,
+      "limit": 1e-05,
+      "pass": true
+    },
+    "same inputs: window calls": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "same inputs: region p-values, combined, relative": {
+      "value": 0.0,
+      "limit": 1e-12,
+      "pass": true
+    },
+    "same inputs: combined window": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    },
+    "same inputs: region p-values, best, relative": {
+      "value": 0.0,
+      "limit": 1e-12,
+      "pass": true
+    },
+    "same inputs: best window": {
+      "value": true,
+      "limit": "identical",
+      "pass": true
+    }
+  },
+  "library_sizes": [
+    14786096,
+    14758895,
+    17414955,
+    20377181
+  ],
+  "R": {
+    "R": "R version 4.6.1 (2026-06-24)",
+    "packages": {
+      "csaw": "1.46.0",
+      "edgeR": "4.10.7",
+      "limma": "3.68.4",
+      "metapod": "1.20.0",
+      "GenomicRanges": "1.64.0",
+      "Rsamtools": "2.28.0"
+    },
+    "common_dispersion": 0.0492958643130855,
+    "seconds": {
+      "windows": {
+        "cpu": 95.9,
+        "elapsed": 96
+      },
+      "bins": {
+        "cpu": 92.9,
+        "elapsed": 93.2
+      },
+      "filter": {
+        "cpu": 17.6,
+        "elapsed": 17.6
+      },
+      "normalize": {
+        "cpu": 3,
+        "elapsed": 3
+      },
+      "test": {
+        "cpu": 7.1,
+        "elapsed": 7.1
+      },
+      "regions": {
+        "cpu": 0.1,
+        "elapsed": 0.1
+      }
+    },
+    "start_mb": 679,
+    "peak_mb": 3360,
+    "reordered": {
+      "reversed": {
+        "window_p_relative": 5.32462962610225e-13,
+        "region_p_relative": 5.32462962610225e-13,
+        "window_calls_changed": 0,
+        "region_calls_changed": 0
+      },
+      "rotated": {
+        "window_p_relative": 5.32462962610225e-13,
+        "region_p_relative": 5.32462962610225e-13,
+        "window_calls_changed": 0,
+        "region_calls_changed": 0
+      },
+      "odd_even": {
+        "window_p_relative": 3.2085445411667e-14,
+        "region_p_relative": 3.2085445411667e-14,
+        "window_calls_changed": 0,
+        "region_calls_changed": 0
+      }
+    }
+  },
+  "Python": {
+    "python": "3.11.18",
+    "platform": "Linux x86_64",
+    "packages": {
+      "csawpy": "0.1.0rc2",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.1.2"
+    },
+    "common_dispersion": 0.04929586431304387,
+    "seconds": {
+      "windows": {
+        "cpu": 152.2,
+        "elapsed": 152.5
+      },
+      "bins": {
+        "cpu": 206.0,
+        "elapsed": 208.3
+      },
+      "filter": {
+        "cpu": 26.6,
+        "elapsed": 27.2
+      },
+      "normalize": {
+        "cpu": 0.5,
+        "elapsed": 0.5
+      },
+      "test": {
+        "cpu": 5.3,
+        "elapsed": 5.5
+      },
+      "regions": {
+        "cpu": 0.1,
+        "elapsed": 0.1
+      }
+    },
+    "start_mb": 127,
+    "peak_mb": 2586
+  },
+  "sha256": {
+    "SRR074398.bam": "850483e807752425e0a749fce0c40e66ad4c88e2fbdb7ec054febedf9b301960",
+    "SRR074399.bam": "430bba160455cc3c61d8688ce529f7f2f3bd8360897fea972c3b69acac291e01",
+    "SRR074417.bam": "29f5f08d224e5aa58f976d7567f6aa4a8d17e3db7ca312132aff88348e0b3fb7",
+    "SRR074418.bam": "c7bdb6aeac5b07bbab39242dcee842d05a218128ec11e044ac13158693f346a7"
+  }
+}
