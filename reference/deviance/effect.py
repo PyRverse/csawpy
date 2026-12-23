@@ -1,10 +1,10 @@
 """Measure what the constant in edgeR 4.10.7's deviance does to csawpy's results.
 
-Usage: python reference/deviance/effect.py OUTPUT.csv [GENOME_DIR ...]
+Usage: python reference/deviance/effect.py SOURCE OUTPUT.csv [GENOME_DIR ...]
 
-Tests every data set with three deviances and writes one row for each data set and
-deviance, compared with the exact formula. GENOME_DIR is an R_DIR of reference/genome.
-See README.md.
+SOURCE is grid, quasi, null or genome. Tests every data set with three deviances and
+writes one row for each data set and deviance, compared with the exact formula.
+GENOME_DIR is an R_DIR of reference/genome. See README.md.
 """
 
 import json
@@ -199,18 +199,17 @@ def genome_cases(folders):
             options["norm_factors"] = scaling
         else:
             options["offsets"] = scaling.reshape(columns, -1).T
-        x = np.column_stack(case["design"])
+        x = np.column_stack(list(case["design"].values()))
         yield f"genome {name}", y, x, np.fromfile(folder / "totals", "<i4"), options
 
 
-def main(output, *folders):
-    out = Path(output)
-    sources = [grid(), quasi_cases(), null_cases(), genome_cases(folders)]
+def main(source, output, *folders):
+    cases = {"grid": grid, "quasi": quasi_cases, "null": null_cases}
+    found = genome_cases(folders) if source == "genome" else cases[source]()
     result = []
-    for source in sources:
-        for name, *data in source:
-            result += rows(name, *data)
-        pd.DataFrame(result).to_csv(out, index=False, float_format="%.4g")
+    for name, *data in found:
+        result += rows(name, *data)
+        pd.DataFrame(result).to_csv(output, index=False, float_format="%.4g")
 
 
 if __name__ == "__main__":
