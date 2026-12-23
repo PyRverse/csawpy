@@ -28,6 +28,16 @@ def sha256(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
+def source_sha256():
+    """Return one checksum for the Python files of the csawpy that is imported."""
+    folder = Path(cs.__file__).parent
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob("*.py")):
+        digest.update(f"{path.relative_to(folder).as_posix()}\0".encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 def peak_mb():
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
 
@@ -151,6 +161,7 @@ def main():
             "scipy": scipy.__version__,
             "pandas": pd.__version__,
         },
+        "csawpy_source_sha256": source_sha256(),
         "common_dispersion": table.attrs["common_dispersion"],
         "seconds": seconds,
         "start_mb": start_mb,

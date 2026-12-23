@@ -81,7 +81,9 @@ and p-values of 341 windows and regions are committed:
   accessions.
 - ENCODE exclusion lists ENCFF547MET (mm10) and ENCFF356LFX (GRCh38).
 
-The settings of the NF-YA and H3K9ac analyses follow the csaw book by Aaron Lun.
+The settings of the H3K9ac analysis follow the csaw book by Aaron Lun. The NF-YA analysis
+uses the book's files, mapping quality and fragment length, but windows of 150 bases, not
+10, and leaves marked duplicates out.
 `reference/genome/cause.R` reads limma's function from an installed limma 4. No code of
 edgeR 5 or limma 4 is in the repository.
 

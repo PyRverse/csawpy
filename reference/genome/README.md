@@ -36,8 +36,9 @@ index files, so `samtools index` makes them.
 
 ## Settings
 
-- `nfya`: as in the csaw guide's first example. Mapping quality 20, marked duplicates
-  left out, reads extended to 110 bases, bins of 10,000, TMM factors.
+- `nfya`: mapping quality 20, marked duplicates left out, reads extended to 110 bases, bins
+  of 10,000, TMM factors. The files, mapping quality and extension are those of the csaw
+  guide's first example, but the analysis is not. See the correction below.
 - `h3k9ac`: as in the guide's H3K9ac chapter. Mapping quality 20, duplicates kept, a
   blacklist, reads extended to 154 bases, bins of 2,000, loess offsets in place of TMM
   factors.
@@ -47,6 +48,12 @@ index files, so `samtools index` makes them.
 All use windows of 150 bases every 50 bases, windows with 10 or more reads, the filter at
 3 times the background, edgeR's current robust quasi-likelihood test, gaps up to 100 bases
 and regions up to 5,000.
+
+**Correction after the runs.** This page had said that `nfya` is "as in the csaw guide's
+first example". The settings were not changed, but that was wrong. The guide counts in
+windows of **10 bases** and keeps marked duplicates. This comparison uses windows of 150
+bases and leaves duplicates out, as the trial before it did. Windows of 10 bases were not
+compared on a whole genome, only on [chromosome 19](../quasi/README.md).
 
 ## Limits
 
@@ -91,7 +98,8 @@ kept windows with each combination of the old and new edgeR and limma, with
 ## Results
 
 Added after the runs of 2026-12-23. Nothing above was changed, except the read depth of
-K562, which had said "about 1 to 6 million".
+K562, which had said "about 1 to 6 million", and the description of `nfya`, corrected
+above. No limit or setting was changed.
 
 - [Bioconductor 3.23](../../reports/genome/2026-12-23.md): **all three data sets pass**, and
   no call differs.
