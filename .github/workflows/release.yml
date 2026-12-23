@@ -1,6 +1,7 @@
 name: Release
-# A version tag builds once. The same files go to TestPyPI and, after approval of
-# the pypi environment, to PyPI. Publishing uses OpenID Connect, not stored tokens.
+# A version tag builds once. After the Windows and macOS tests and approval of the
+# pypi environment, the same files go to PyPI. Publishing uses OpenID Connect, not
+# stored tokens.
 on:
   push:
     tags: ["v*"]
@@ -36,25 +37,34 @@ jobs:
           name: release
           path: dist/
           if-no-files-found: error
-  testpypi:
+  systems:
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/project/csawpy/
-    permissions:
-      id-token: write
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
       - uses: actions/download-artifact@v8
         with:
           name: release
           path: dist
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          repository-url: https://test.pypi.org/legacy/
+      - run: python -m pip install dist/*.whl "pytest>=8,<10"
+      # An empty pythonpath makes the tests import the installed wheel.
+      - run: python -c "import csawpy as p; assert 'site-packages' in p.__file__, p.__file__"
+      - run: python -m pytest -q -o pythonpath=
   pypi:
-    needs: testpypi
+    needs: systems
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

@@ -1,14 +1,29 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+# Linux only, on the oldest and newest supported versions. The release workflow
+# also tests Windows and macOS before anything is published.
+on:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
-        python: ['3.11', '3.13']
+        include:
+          - name: oldest versions
+            python: "3.11"
+            pins: "numpy==1.26.0 scipy==1.11.0 pandas==2.1.0"
+          - name: newest versions
+            python: "3.14"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -16,34 +31,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e '.[dev]'
-      - run: python -m pytest
-      - run: python -m ruff check .
-      - run: python -m ruff format --check .
-      - run: python examples/quickstart.py
-      - run: python -m build
-      - name: Test both installed archives
-        shell: bash
-        run: bash scripts/check_distributions.sh 2>&1 | tee "$RUNNER_TEMP/install.log"
-      - name: Test minimum runtime dependencies
-        if: matrix.python == '3.11'
-        shell: bash
+      - run: python -m pip install -e ".[dev]" ${{ matrix.pins }}
+      - run: python -m pytest -q
+      - name: Lint, compare with the R results, build and test both archives
+        if: matrix.name == 'newest versions'
         run: |
-          bash scripts/check_distributions.sh numpy==1.26.0 scipy==1.11.0 pandas==2.1.0 \
-            2>&1 | tee "$RUNNER_TEMP/minimum.log"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: installed-${{ matrix.python }}
-          path: |
-            ${{ runner.temp }}/install.log
-            ${{ runner.temp }}/minimum.log
-          if-no-files-found: warn
-      # compare.py rewrites tracked reports, so it runs after the archive checks.
-      - run: python reference/compare.py
-      - uses: actions/upload-artifact@v7
-        with:
-          name: validation-${{ matrix.python }}
-          path: |
-            reports/
-            dist/
+          python -m ruff check .
+          python -m ruff format --check .
+          python examples/quickstart.py
+          python -m build
+          bash scripts/check_distributions.sh
+          # Rewrites tracked reports, so it runs last.
+          python reference/compare.py
