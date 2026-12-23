@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from ._labels import few
+
 
 def _intervals(value: pd.DataFrame) -> pd.DataFrame:
     if not isinstance(value, pd.DataFrame):
@@ -75,14 +77,27 @@ def count_windows(
 
     Supply already filtered/extended fragments. Paired-end mates must be collapsed
     to one fragment before this call. No MAPQ/duplicate/strand inference is done.
+
+    A sample whose fragments share no chromosome name with the windows raises a
+    ValueError, because "chr1" against "1" would otherwise give a column of zeros
+    that looks like lost binding. An empty fragment table is allowed and counts as
+    zero. Names that match only in part are not reported.
     """
     w = _intervals(windows)
     if not fragments:
         raise ValueError("at least one sample of fragments is required")
     output = np.zeros((len(w), len(fragments)), dtype=np.int64)
-    for j, f in enumerate(fragments.values()):
+    chroms = pd.unique(w.chrom)
+    for j, (sample, f) in enumerate(fragments.items()):
         f = _intervals(f)
-        for chrom in pd.unique(w.chrom):
+        if len(w) and len(f) and not f.chrom.isin(chroms).any():
+            raise ValueError(
+                f"sample {sample!r} shares no chromosome name with the windows: "
+                f"fragments have {few(pd.unique(f.chrom))}, windows have "
+                f"{few(chroms)}. If the names are right and the sample has no "
+                "fragments there, pass an empty table for it."
+            )
+        for chrom in chroms:
             mask = (w.chrom == chrom).to_numpy()
             frag = f[f.chrom == chrom]
             starts = np.sort(frag.start.to_numpy())
