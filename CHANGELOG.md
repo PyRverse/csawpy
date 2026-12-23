@@ -20,8 +20,12 @@ New:
 - Joint tests of several coefficients or contrasts, `coef` as a short form for a
   coefficient, and offset matrices.
 - `estimate_dispersion_trend`: common and trended dispersion as edgeR's `estimateDisp`.
-- `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged.
+- `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged. It
+  takes the results of `window_counts` directly, with their widths, fragment lengths and
+  genome size, and [agrees with csaw](reference/filter/README.md) in 50 cases.
 - `norm_offsets`: csaw's loess offsets.
+- `plot_ma` and `plot_region`. They need matplotlib, the optional extra `plot`.
+- A [tutorial](docs/tutorial.md) from BAM files to a BED file, beside the R calls.
 - `merge_windows` can limit the width of regions with `max_width`.
 - `combine_tests` reports up and down windows, direction and a representative window.
   `best_tests` reports the best window of each region. `merge_results` does both, and

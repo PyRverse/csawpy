@@ -103,6 +103,9 @@ columns = ["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]
 print(result.regions.sort_values("PValue")[columns].head())
 ```
 
+The [tutorial](https://github.com/PyRverse/csawpy/blob/main/docs/tutorial.md) goes from
+BAM files to a BED file, with the R calls beside the Python ones.
+
 ## Count reads from BAM files
 
 The files must be sorted by coordinate and indexed. No other program is needed, on any
@@ -120,22 +123,11 @@ files = {
 }
 param = cs.ReadParam(minq=20, dedup=True)
 data = cs.window_counts(files, width=150, ext=110, param=param)
-bins = cs.window_counts(
-    files, width=10_000, bin=True, filter=0, partial=True, param=param
-)
+bins = cs.window_counts(files, width=10_000, bin=True, param=param)
 
 # Keep windows at 3 times the background or more.
-stat = cs.filter_windows_global(
-    data.counts,
-    bins.counts,
-    data.library_sizes,
-    genome_rows=len(bins.counts),
-    width=150,
-    background_width=10_000,
-    fragment_length=110,
-    background_fragment_length=1,
-)
-keep = (stat["filter"] > np.log2(3)).to_numpy()
+stat = cs.filter_windows_global(data, bins)
+keep = stat["filter"] > np.log2(3)
 
 factors = cs.tmm_factors(bins.counts, bins.library_sizes)
 design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=list(files))
@@ -165,15 +157,17 @@ Damaged or incomplete files raise an error.
 1. Count reads with `window_counts`. Or supply mapped, filtered fragments as BED-style
    `chrom/start/end` DataFrames and count overlaps with `count_windows`, or supply
    prepared window counts.
-2. Keep windows above the background with `filter_windows_global`. It needs counts in
-   large bins. For bins in which each read was counted once, as `window_counts(bin=True)`
-   and csaw do, set `background_fragment_length=1`. `filter_windows` is a simple CPM rule
-   and not a csaw filter.
+2. Keep windows above the background with `filter_windows_global(data, bins)`, where both
+   are results of `window_counts`. With your own tables of counts you must describe them.
+   For bins in which each read was counted once, set `background_fragment_length=1`.
+   `filter_windows` is a simple CPM rule and not a csaw filter.
 3. Compute `tmm_factors` on the bins, or `norm_offsets` on the kept windows if log
    ratios change with abundance. Pass mapped-fragment library sizes. Counts in
    overlapping windows do not sum to a library size.
 4. Call `analyze`, or `test_windows` and then `merge_results`. Merge **all tested
    windows** by location. Merging only significant windows is invalid.
+5. Look at the result with `plot_ma` and `plot_region`, which need matplotlib:
+   `python -m pip install 'csawpy[plot]'`.
 
 Coordinates are zero-based, half-open. Counts have windows in rows and samples
 in columns. `region_ids` correspond to input window order, including unsorted
