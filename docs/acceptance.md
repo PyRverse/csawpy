@@ -63,7 +63,8 @@ another.
 
 These comparisons predate this page and were judged by the limits in
 [validation.md](validation.md) and the [NF-YA protocol](nfya-protocol.md).
-They all ran on Linux x86-64.
+They ran on Linux x86-64. The R results for the synthetic fixtures were made on
+Windows.
 
 ## Deliberate differences from R
 
