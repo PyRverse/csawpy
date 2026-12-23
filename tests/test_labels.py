@@ -162,6 +162,39 @@ def test_contrast_names_must_match_the_design(labelled, function):
         sample_calls(labelled)[function]()
 
 
+def test_contrast_is_put_in_the_order_of_the_design(labelled):
+    # The shared contrast reads the same backwards, so it cannot show this.
+    values = [0.0, 1.0, -0.5]
+    expected = cs.test_windows(**plain(labelled) | {"contrast": values})
+    labelled["contrast"] = pd.Series(values, COEFFICIENTS).iloc[::-1]
+    np.testing.assert_array_equal(cs.test_windows(**labelled), expected)
+
+
+def test_duplicate_names_in_counts_raise(labelled):
+    # Both list the same set of names, so only the duplicate check can object.
+    labelled["counts"].columns = [SAMPLES[1], *SAMPLES[1:]]
+    sizes = labelled["library_sizes"].iloc[1:]
+    with pytest.raises(ValueError, match="counts has duplicate sample names: 's1'"):
+        cs.tmm_factors(labelled["counts"], sizes)
+
+
+def test_duplicate_names_in_the_first_input_raise(labelled):
+    labelled["counts"] = labelled["counts"].to_numpy()
+    names = [SAMPLES[1], *SAMPLES[1:]]
+    for name in ("design", "library_sizes", "norm_factors"):
+        labelled[name] = labelled[name].set_axis(names)
+    with pytest.raises(ValueError, match="design has duplicate sample names: 's1'"):
+        cs.test_windows(**labelled)
+
+
+def test_duplicate_names_in_a_later_input_raise(labelled):
+    labelled["counts"] = labelled["counts"].to_numpy()
+    names = [SAMPLES[1], *SAMPLES[1:]]
+    labelled["library_sizes"] = labelled["library_sizes"].set_axis(names)
+    with pytest.raises(ValueError, match="library_sizes has duplicate sample names"):
+        cs.test_windows(**labelled)
+
+
 def test_plain_counts_need_agreeing_labels(labelled):
     expected = cs.test_windows(**plain(labelled))
     labelled["counts"] = labelled["counts"].to_numpy()
@@ -211,6 +244,14 @@ def test_no_shared_chromosome_name_raises():
     counts = cs.count_windows(windows, {"a": good, "b": good.iloc[:0], "c": partly})
     assert counts.b.sum() == 0
     np.testing.assert_array_equal(counts.a, counts.c)
+
+
+@pytest.mark.parametrize("dtype", ["object", "string", "category"])
+def test_empty_fragments_of_any_text_type_count_as_zero(dtype):
+    windows = cs.sliding_windows({"chr1": 300})
+    table = pd.DataFrame({"chrom": ["chr1"], "start": [10], "end": [60]})
+    empty = table.astype({"chrom": dtype}).iloc[:0]
+    assert cs.count_windows(windows, {"a": empty}).a.tolist() == [0] * len(windows)
 
 
 def test_pytest_does_not_collect_the_public_function(tmp_path):

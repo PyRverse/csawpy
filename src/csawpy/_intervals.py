@@ -21,7 +21,8 @@ def _intervals(value: pd.DataFrame) -> pd.DataFrame:
     out = value[["chrom", "start", "end"]].copy()
     if out.isna().any().any():
         raise ValueError("intervals cannot contain missing values")
-    if not out.chrom.map(lambda x: isinstance(x, str) and bool(x)).all():
+    # Series.all() fails for empty tables with a "string" or categorical column.
+    if not all(isinstance(name, str) and name for name in out.chrom):
         raise ValueError("chromosome names must be nonempty strings")
     for col in ("start", "end"):
         raw = out[col].to_numpy()

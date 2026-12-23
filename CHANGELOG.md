@@ -11,6 +11,8 @@
   for inputs already in the same order are unchanged.
 - `count_windows` raises a `ValueError` if a sample has fragments but shares no
   chromosome name with the windows. It returned zeros before.
+- Empty fragment tables whose `chrom` column has pandas' `string` or `category` type
+  count as zero. They raised a `TypeError` before.
 - pytest no longer collects `test_windows` when a test file imports it.
 - New pages: [Coming from R](docs/coming-from-r.md) and
   [How results are judged against R](docs/acceptance.md). The README lists the main
