@@ -51,7 +51,9 @@ These are not in csawpy and are not claimed to match csaw or edgeR:
 - csaw `filterWindowsLocal`, `filterWindowsControl` and `filterWindowsProportion`.
 - Tagwise dispersion, observation weights, `glmLRT` and `glmTreat`.
 - Changes in edgeR 5 and limma 4. The reference versions are edgeR 4.10.7 and limma
-  3.68.4.
+  3.68.4. On [three whole genomes](../reports/genome/2026-12-23-csaw-1.48.0.md) the newer
+  versions changed no call in two, and 308 of about 182,000 window calls and 33 of about
+  13,500 region calls in the third.
 - Strand-aware or sign-aware merging and weighted regional tests.
 - Annotation and other plots than the two above.
 

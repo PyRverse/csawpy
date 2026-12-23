@@ -15,10 +15,12 @@ project's own rules. No independent statistician has reviewed them.
 | Rsamtools | 2.28.0 | 2.30.1 |
 
 Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
-**Only reading BAM files has also been compared with 3.24.** Bioconductor 3.24 was
-released on 2026-11-26. The current QL method follows edgeR 4.10.7 and limma 3.68.4 from
-3.23, and still has to be compared with 3.24. The 3.23 results stay as a second check. limma 4.0.1 changed its
-robust moderation, so the two releases can give different robust results.
+**Only reading BAM files and three whole-genome analyses have also been compared with
+3.24**, which was released on 2026-11-26. The current QL method follows edgeR 4.10.7 and
+limma 3.68.4 from 3.23. limma 4.0.1 changed its robust moderation and edgeR 5.0.1 the
+dispersion of large QL fits, so the two releases can give
+[different results](../reports/genome/2026-12-23-csaw-1.48.0.md). The 3.23 results stay as
+a second check.
 
 ## Three separate judgements
 
@@ -66,6 +68,9 @@ another.
 | [Current workflow, 17 simulated data sets](../reference/quasi/README.md) | Pass | **Fail**: 2 of 184 checks, with no changed call | 9.3e-6 for p-values and 0.999 for the dispersion in the two failed cases, both larger than the Python differences |
 | [Less common parts of the current method](../reference/quasi/README.md) | Pass, except for 3 windows that edgeR does not finish, see below | Not a separate check | Not in the repository |
 | [Current workflow, NF-YA chromosome 19](../reference/quasi/README.md) | Pass | Pass, starting from R's counts | Not in the repository |
+| [Whole genomes from BAM files](../reports/genome/2026-12-23.md), 3 studies, 3.23 | Pass | Pass, no call differs | No call changes. For p-values, 2.1e-9 at most, less than the largest Python differences |
+| [Whole genomes from BAM files](../reports/genome/2026-12-23-csaw-1.48.0.md), 3 studies, 3.24 | **Fail** for H3K9ac and K562 | **Fail** for H3K9ac, with 341 calls that differ, and for K562, with none | No call changes. The cause is known: edgeR 5 and limma 4 differ from 3.23 |
+| [Background filter from window counts](../reference/filter/README.md) | Pass | Not a test of calls | Not in the repository |
 
 The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
 them, and those of the current workflow by the limits in [its own page](../reference/quasi/README.md).

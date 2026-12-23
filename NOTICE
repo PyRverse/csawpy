@@ -48,6 +48,10 @@ The NF-YA benchmark summaries in reports/nfya/ and the window and bin counts in
 reference/quasi/nfya*.csv.gz are derived from public GEO series GSE25532, as prepared in chipseqDBData 1.28.0 by Aaron Lun (CC BY 4.0
 package terms). The underlying reads are not redistributed.
 
+The numbers in reports/genome/ are derived from GEO series GSE25532 and GSE38046, as
+prepared in chipseqDBData, and from ENCODE K562 ATAC-seq files of the Greenleaf
+laboratory. docs/provenance.md names the sources. The reads are not redistributed.
+
 scripts/check_distributions.py, scripts/check_distributions.sh,
 scripts/check_installed.py and tests/test_distributions.py are adapted from
 PyRverse/saturna (GPL-3.0-or-later).

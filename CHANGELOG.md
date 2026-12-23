@@ -35,6 +35,10 @@ New:
   [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
   samples, where a pilot often gave false calls.
+- [Comparison on three whole genomes](reports/genome/2026-12-23.md) from BAM files to
+  regions. No call differs from Bioconductor 3.23. With
+  [3.24](reports/genome/2026-12-23-csaw-1.48.0.md) one of three data sets has 341 calls
+  that differ, because of changes in edgeR 5 and limma 4.
 - [Comparison with R](reference/quasi/README.md) on simulated data and NF-YA. Two of 196
   checks missed their limits, by less than edgeR's own change when samples are
   reordered.
