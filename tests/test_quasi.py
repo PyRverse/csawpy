@@ -1,5 +1,6 @@
 """Compare the current workflow with R. Limits are in reference/quasi/README.md."""
 
+import gzip
 import json
 import warnings
 from functools import lru_cache
@@ -10,14 +11,18 @@ import pandas as pd
 import pytest
 
 import csawpy as cs
+from csawpy._edger import nb
 
 REF = Path(__file__).resolve().parents[1] / "reference/quasi"
 CASES = json.loads((REF / "cases.json").read_text())
+BRANCHES = json.loads(gzip.decompress((REF / "branches.json.gz").read_bytes()))
 NFYA = json.loads((REF / "nfya.json").read_text())
-# Limits missed by a case, with the reason. They stay recorded as failures.
+# Limits missed by a case, with the reason. They stay recorded as failures. A larger miss
+# than the ceiling fails: relative for p-values, absolute for the dispersion, which is
+# about 1e-7 in both languages.
 MISSED = {
-    ("zerorows", "p_robust"): "ties in abundance make R itself unstable here",
-    ("poisson", "ql"): "the likelihood is flat to rounding error near zero",
+    ("zerorows", "p_robust"): ("ties in abundance make R itself unstable here", 1e-5),
+    ("poisson", "ql"): ("the likelihood is flat to rounding error near zero", 1e-6),
 }
 
 
@@ -65,10 +70,12 @@ def fdr(p):
     return cs.combine_tests(np.arange(len(p)), pd.DataFrame({"PValue": p})).FDR
 
 
-def limit_missed(name, quantity):
-    """Report a known miss as an expected failure, and stay silent if it passes."""
+def limit_missed(name, quantity, check):
+    """Report a known miss as an expected failure if it passes ``check(ceiling)``."""
     if (name, quantity) in MISSED:
-        pytest.xfail(f"{name}, {quantity}: {MISSED[name, quantity]}")
+        reason, ceiling = MISSED[name, quantity]
+        check(ceiling)
+        pytest.xfail(f"{name}, {quantity}: {reason}")
 
 
 def p_limits(name):
@@ -86,13 +93,15 @@ def test_p_values_and_fold_changes_match_edgeR(name, robust):
     try:
         check_p(result.PValue, table[column], *p_limits(name))
     except AssertionError:
-        limit_missed(name, column)
+        limit_missed(
+            name, column, lambda most: check_p(result.PValue, table[column], most)
+        )
         raise
 
 
 @pytest.mark.parametrize("name", CASES)
 def test_dispersions_match_edgeR(name):
-    case, (table, result) = CASES[name], run(name, robust=True)
+    case, result = CASES[name], run(name, robust=True)[1]
     limit = 1e-2 if name == "poisson" else 1e-6
     found = result.attrs
     for key, value in (
@@ -103,15 +112,25 @@ def test_dispersions_match_edgeR(name):
         try:
             np.testing.assert_allclose(value, case[key], rtol=limit, err_msg=key)
         except AssertionError:
-            limit_missed(name, key)
+            limit_missed(
+                name,
+                key,
+                lambda most, value=value, key=key: np.testing.assert_allclose(
+                    value, case[key], rtol=0, atol=most
+                ),
+            )
             raise
-    # Offsets do not enter estimate_dispersion_trend.
-    if not case["offsets"]:
-        trend = cs.estimate_dispersion_trend(
-            columns(table, "y"), np.array(case["design"]), case["library_sizes"]
-        )
-        limit = 1e-4 if name == "poisson" else 1e-6
-        np.testing.assert_allclose(trend.dispersion, table.trend, rtol=limit)
+
+
+# Offsets do not enter estimate_dispersion_trend.
+@pytest.mark.parametrize("name", [n for n in CASES if not CASES[n]["offsets"]])
+def test_trended_dispersions_match_edgeR(name):
+    case, table = CASES[name], read(name)
+    trend = cs.estimate_dispersion_trend(
+        columns(table, "y"), np.array(case["design"]), case["library_sizes"]
+    )
+    limit = 1e-4 if name == "poisson" else 1e-6
+    np.testing.assert_allclose(trend.dispersion, table.trend, rtol=limit)
 
 
 def test_other_settings_match_edgeR():
@@ -123,6 +142,67 @@ def test_other_settings_match_edgeR():
     result = run("batch", dispersion=given)[1]
     check_p(result.PValue, table.p_vector)
     assert result.dispersion.max() == 4
+
+
+def subset_counts():
+    """Make the counts of branches.R, which R writes only in part."""
+    i, j = np.arange(21_000)[:, None], np.arange(6)
+    return (i * 7919 + j * 104729 + i * j * 31) % (97 + i % 101)
+
+
+def test_common_dispersion_of_many_windows_matches_edgeR():
+    expected, y = BRANCHES["subset"], subset_counts()
+    np.testing.assert_array_equal(y[:3], expected["first"])
+    assert y.sum() == expected["sum"]
+    offset = np.log(expected["library_sizes"])
+    design = np.column_stack((np.ones(6), np.repeat([0, 1], 3)))
+    found = nb.common_dispersion(y.astype(float), offset, design)
+    np.testing.assert_allclose(found, expected["dispersion"], rtol=1e-6)
+    assert abs(expected["all_rows"] / expected["dispersion"] - 1) > 1e-4
+
+
+@pytest.mark.parametrize("name", ["high", "gamma"])
+def test_large_means_match_edgeR(name):
+    expected = BRANCHES[name]
+    found = cs.test_windows(
+        np.array(expected["counts"]),
+        np.column_stack((np.ones(6), np.repeat([0, 1], 3))),
+        coef=1,
+        library_sizes=expected["library_sizes"],
+        dispersion=expected["dispersion"],
+    )
+    check_p(found.PValue, expected["p"])
+    np.testing.assert_allclose(found.logFC, expected["logFC"], rtol=0, atol=1e-6)
+    np.testing.assert_allclose(found.deviance, expected["deviance"], rtol=1e-6)
+    np.testing.assert_allclose(found.df_residual, expected["df"], rtol=1e-6)
+    average = found.attrs["average_ql_dispersion"]
+    np.testing.assert_allclose(average, expected["average_ql"], rtol=1e-6)
+
+
+def test_fits_that_edgeR_stops_are_finished():
+    expected = BRANCHES["capped"]
+    y = np.array(expected["counts"], dtype=float)
+    design, lib = np.array(expected["design"]), expected["library_sizes"]
+    phi = expected["dispersion"] / expected["average_ql"]
+    finished = np.ones(len(y), dtype=bool)
+    for part, x in (("full", design), ("null", np.delete(design, 1, axis=1))):
+        record = expected[part]
+        mean = nb.fit(y, np.log(lib), phi, x)[1]
+        found = nb.deviance(y, mean, phi)
+        i, others = record["stopped"], np.ones(len(y), dtype=bool)
+        others[i] = finished[i] = False
+        assert len(i)
+        valid = np.array(record["deviance"])[others]
+        np.testing.assert_allclose(found[others], valid, rtol=1e-6)
+        assert np.all(found[i] <= np.array(record["at_mean"]) * (1 + 1e-12))
+        # At the maximum the score is zero.
+        score = ((y - mean) / (1 + phi * mean))[i] @ x
+        np.testing.assert_allclose(score, 0, atol=1e-4)
+    table = cs.test_windows(y, design, coef=1, library_sizes=lib, dispersion=2)
+    average = table.attrs["average_ql_dispersion"]
+    np.testing.assert_allclose(average, expected["average_ql"], rtol=1e-4)
+    p = np.array(expected["p"])
+    np.testing.assert_allclose(table.PValue[finished], p[finished], rtol=1e-3)
 
 
 def test_tmm_factors_match_csaw():

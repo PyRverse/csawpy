@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 import csawpy as cs
+from csawpy._edger import nb
 from csawpy._intervals import merge_windows as plain_merge
 
 DESIGN = np.column_stack((np.ones(6), np.repeat([0, 1], 3), [0, 1, 0, 1, 0, 1]))
@@ -114,6 +115,58 @@ def test_offsets_replace_factors(inputs):
         cs.test_windows(**inputs, coef=1, offsets=offsets.rename({"w0": "x"}))
 
 
+def test_offset_columns_are_compared_with_other_labels(inputs):
+    y = inputs["counts"].to_numpy()
+    labelled = {"design": inputs["design"], "library_sizes": inputs["library_sizes"]}
+    offsets = pd.DataFrame(np.log(SIZES) + np.zeros((80, 6)), columns=SAMPLES)
+    options = {"coef": "group", "dispersion": 0.1}
+    cs.test_windows(y, **labelled, offsets=offsets, **options)
+    with pytest.raises(ValueError, match="offsets list the same sample names"):
+        cs.test_windows(y, **labelled, offsets=offsets.iloc[:, ::-1], **options)
+    with pytest.raises(ValueError, match="different sample names"):
+        cs.test_windows(y, **labelled, offsets=offsets.add_prefix("x"), **options)
+    options["dispersion"] = pd.Series(0.1, range(80, 0, -1))
+    with pytest.raises(ValueError, match="different window labels"):
+        cs.test_windows(y, **labelled, offsets=offsets, **options)
+
+
+def test_repeated_names_raise(inputs):
+    y, design = inputs["counts"], inputs["design"].set_axis(["i", "x", "x"], axis=1)
+    options = {"library_sizes": inputs["library_sizes"], "dispersion": 0.1}
+    for coef in ("x", [1, 2]):
+        with pytest.raises(ValueError, match="several coefficients"):
+            cs.test_windows(y, design, coef=coef, **options)
+    contrast = pd.DataFrame(
+        [[0, 0], [1, 0], [0, 1]], inputs["design"].columns, ["d", "d"]
+    )
+    with pytest.raises(ValueError, match="duplicate column names"):
+        cs.test_windows(y, inputs["design"], contrast, **options)
+
+
+@pytest.mark.parametrize(
+    ("coefficients", "spread", "phi"), [(1, 3, 0.1), (2, 0.5, 2.0)]
+)
+def test_dispersed_fits_reach_the_maximum(coefficients, spread, phi):
+    """Scoring alone leaves some of these fits short, for one mean and for a slope."""
+    rng = np.random.default_rng(3)
+    mean = rng.exponential(500, (2000, 1))
+    y = rng.negative_binomial(1 / phi, 1 / (1 + phi * mean), (2000, 6))
+    y = y[y.any(axis=1)].astype(float)
+    offset = rng.normal(0, spread, y.shape)
+    x = np.column_stack((np.ones(6), [0.1, 0.5, -0.3, 0.7, 0.2, -0.9]))
+    x = x[:, :coefficients]
+    mean = nb.fit(y, offset, phi, x)[1]
+    score = ((y - mean) / (1 + phi * mean)) @ x
+    np.testing.assert_allclose(score, 0, atol=2e-3)
+
+
+def test_fits_that_cannot_be_finished_raise(monkeypatch):
+    y, x = np.array([[1.0, 5, 9]]), np.array([[1.0, 0], [1, 1], [1, 3]])
+    monkeypatch.setattr(nb, "_solve_damped", lambda a, score, damping: score * np.nan)
+    with pytest.raises(RuntimeError, match="failed to converge for 1 windows"):
+        nb._finish(y, np.zeros((1, 3)), np.ones((1, 3)), x, np.zeros((1, 2)))
+
+
 def test_few_replicates_warn_and_more_do_not(inputs):
     counts, lib = inputs["counts"].iloc[:, :4], inputs["library_sizes"][:4]
     design = pd.DataFrame(DESIGN[[0, 1, 3, 4], :2], SAMPLES[:4])
@@ -127,6 +180,12 @@ def test_few_replicates_warn_and_more_do_not(inputs):
                 method=method,
                 dispersion=0.1,
             )
+    # The warning names the line of the user.
+    options = {"coef": 1, "library_sizes": lib, "dispersion": 0.1}
+    with pytest.warns(UserWarning, match="Only 2") as caught:
+        cs.test_windows(counts, design, **options)
+        cs.analyze(counts, intervals(counts.index), design, **options)
+    assert [Path(w.filename).name for w in caught] == [Path(__file__).name] * 2
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         cs.test_windows(**inputs, coef=1)
@@ -167,6 +226,19 @@ def test_filter_labels_and_errors(inputs):
     )
     pd.testing.assert_frame_equal(found, expected)
     assert found.index.equals(counts.index)
+    widths = pd.Series(np.arange(80) + 100, counts.index)
+    options_by_row = options | {"width": widths, "background_width": widths * 10}
+    expected = cs.filter_windows_global(counts, counts * 3, lib, **options_by_row)
+    options_by_row = {
+        name: value[::-1] if name.endswith("width") else value
+        for name, value in options_by_row.items()
+    }
+    found = cs.filter_windows_global(counts, counts * 3, lib, **options_by_row)
+    pd.testing.assert_frame_equal(found, expected)
+    for name in ("width", "background_width"):
+        wrong = options | {name: widths.add_prefix("z")}
+        with pytest.raises(ValueError, match=f"^{name} and .* different row labels"):
+            cs.filter_windows_global(counts, counts, lib, **wrong)
     with pytest.raises(ValueError, match="background and counts have different"):
         cs.filter_windows_global(
             counts, counts.set_axis(range(6), axis=1), lib, **options
@@ -202,6 +274,8 @@ def test_offset_labels_and_errors(inputs):
         offsets.iloc[:7],
         atol=1e-12,
     )
+    with pytest.raises(ValueError, match="different order"):
+        cs.norm_offsets(counts.to_numpy(), lib, target=counts.iloc[:, ::-1])
     for wrong in ({"span": 0}, {"iterations": 0}, {"weights": np.zeros(80)}):
         with pytest.raises(ValueError):
             cs.norm_offsets(counts, lib, **wrong)
@@ -280,6 +354,7 @@ def test_tables_without_fold_changes_or_rows():
     assert list(found) == ["region_id", "num_tests", "PValue", "FDR", "rep_test"]
     empty = cs.combine_tests([], pd.DataFrame({"PValue": [], "logFC": []}))
     assert empty.empty and "direction" in empty
+    assert empty.FDR.dtype == float
 
 
 def test_analyze_equals_its_steps(inputs):

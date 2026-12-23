@@ -87,20 +87,28 @@ def check_same_order(labelled, kind):
         )
 
 
-def match_samples(counts, **values):
-    """Return ``values`` in the sample order of ``counts``, matched by name."""
+def match_samples(counts, *, by_column=None, **values):
+    """Return ``values`` in the sample order of ``counts``, matched by name.
+
+    ``by_column`` maps argument names to matrices with a column for each sample. With
+    plain counts their columns must agree with the other labels. With labelled counts
+    the caller matches them.
+    """
     kind = "sample names"
     if isinstance(counts, pd.DataFrame):
         return [
             reorder(value, counts.columns, label, "counts", kind)
             for label, value in values.items()
         ]
-    check_same_order(
-        {
-            label: value.index
-            for label, value in values.items()
-            if isinstance(value, (pd.Series, pd.DataFrame))
-        },
-        kind,
-    )
+    labelled = {
+        label: value.columns
+        for label, value in (by_column or {}).items()
+        if isinstance(value, pd.DataFrame)
+    }
+    labelled |= {
+        label: value.index
+        for label, value in values.items()
+        if isinstance(value, (pd.Series, pd.DataFrame))
+    }
+    check_same_order(labelled, kind)
     return list(values.values())

@@ -239,18 +239,9 @@ def best_tests(ids, table, *, by="PValue"):
 
 
 def _empty(table):
-    changes = _changes(table)
-    columns = [
-        "region_id",
-        "num_tests",
-        *(f"num_{sign}{suffix}" for suffix in changes for sign in ("up", "down")),
-        "PValue",
-        "FDR",
-        *(["direction"] if len(changes) == 1 else []),
-        "rep_test",
-        *(f"rep_logFC{suffix}" for suffix in changes),
-    ]
-    return pd.DataFrame(columns=columns)
+    none = np.zeros(0, dtype=int)
+    changes = {suffix: np.zeros(0) for suffix in _changes(table)}
+    return _summary(none, (none, none), none, np.zeros(0), none, none, none, changes)
 
 
 @dataclass(frozen=True)

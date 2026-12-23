@@ -11,7 +11,7 @@ import pandas as pd
 from ._edger import nb
 from ._edger.numerics import CubicSpline
 from ._edger.smooth import loess_fit
-from ._labels import check_same_order, match_samples, reorder
+from ._labels import match_samples, reorder
 from ._statistics import _counts, _positive_vector
 
 
@@ -37,7 +37,11 @@ def _with_samples_of(counts, other, label):
     return y
 
 
-def _widths(value, n, label):
+def _widths(value, rows, label, rows_label):
+    """Return one width for each row, matched by name if both sides have labels."""
+    if isinstance(rows, pd.DataFrame):
+        value = reorder(value, rows.index, label, rows_label, "row labels")
+    n = len(rows)
     values = np.asarray(value, dtype=float)
     if (
         values.shape not in ((), (n,))
@@ -88,14 +92,15 @@ def filter_windows_global(
 
     ``background`` holds counts in large bins, such as 10,000 bases, for the same
     samples. ``width`` and ``background_width`` are the widths of the windows and bins
-    in bases, each one number or one per row. ``fragment_length`` is the length that
-    reads were extended to, or the average fragment length. It matters because a
-    fragment is counted when any part of it touches a window.
-    ``background_fragment_length`` is the same for the bins, and equals
-    ``fragment_length`` unless given. Set it to 1 if each read was counted in one bin
-    only, as csaw's ``windowCounts(bin=TRUE)`` does. ``genome_rows`` is the number of bins in the whole genome,
-    including those left out of ``background`` for low counts: the sum over
-    chromosomes of length / spacing, rounded up.
+    in bases, each one number or one per row. A Series is matched by name to the rows of
+    a labelled count table. ``fragment_length`` is the length that reads were extended
+    to, or the average fragment length. It matters because a fragment is counted when
+    any part of it touches a window. ``background_fragment_length`` is the same for the
+    bins, and equals ``fragment_length`` unless given. Set it to 1 if each read was
+    counted in one bin only, as csaw's ``windowCounts(bin=TRUE)`` does.
+    ``genome_rows`` is the number of bins in the whole genome, including those left out
+    of ``background`` for low counts: the sum over chromosomes of length / spacing,
+    rounded up.
 
     With ``background=None``, the windows themselves show the background, and
     ``genome_rows`` is the number of windows in the genome at the spacing used. Widths
@@ -107,17 +112,9 @@ def filter_windows_global(
     totals of the whole libraries. Do not include normalization factors.
     """
     y = _counts(counts)
-    labelled = {
-        name: value.columns if isinstance(value, pd.DataFrame) else value.index
-        for name, value in (
-            ("background", background),
-            ("library_sizes", library_sizes),
-        )
-        if isinstance(value, pd.Series | pd.DataFrame)
-    }
-    if not isinstance(counts, pd.DataFrame):
-        check_same_order(labelled, "sample names")
-    (library_sizes,) = match_samples(counts, library_sizes=library_sizes)
+    (library_sizes,) = match_samples(
+        counts, by_column={"background": background}, library_sizes=library_sizes
+    )
     lib = _positive_vector(library_sizes, y.shape[1], "library_sizes")
     if not _is_whole(genome_rows, 1):
         raise ValueError("genome_rows must be a positive integer")
@@ -141,8 +138,10 @@ def filter_windows_global(
         for length in (fragment_length, background_fragment_length):
             if not _is_whole(length, 1):
                 raise ValueError("fragment lengths must be positive integers")
-        width = np.log(_widths(width, len(y), "width") + fragment_length - 1)
-        bin_width = _widths(background_width, len(bins), "background_width")
+        width = np.log(_widths(width, counts, "width", "counts") + fragment_length - 1)
+        bin_width = _widths(
+            background_width, background, "background_width", "background"
+        )
         bin_width = bin_width + background_fragment_length - 1
 
         def level_at(log_width):
@@ -183,7 +182,9 @@ def norm_offsets(
     overlapping windows.
     """
     y = _counts(counts)
-    (library_sizes,) = match_samples(counts, library_sizes=library_sizes)
+    (library_sizes,) = match_samples(
+        counts, by_column={"target": target}, library_sizes=library_sizes
+    )
     lib = _positive_vector(
         y.sum(axis=0) if library_sizes is None else library_sizes,
         y.shape[1],

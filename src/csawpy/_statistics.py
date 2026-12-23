@@ -5,6 +5,7 @@ method="legacy" corresponds to edgeR with legacy=TRUE, robust=FALSE,
 abundance.trend=FALSE and prior.count=0.
 """
 
+import sys
 import warnings
 
 import numpy as np
@@ -12,7 +13,7 @@ import pandas as pd
 from scipy import linalg, optimize, special, stats
 
 from ._edger import nb, quasi
-from ._labels import match_samples, reorder
+from ._labels import check_same_order, few, match_samples, reorder
 
 
 def _counts(counts):
@@ -318,7 +319,9 @@ def estimate_dispersion_trend(counts, design, library_sizes, *, norm_factors=Non
     Return a DataFrame with the average log2 CPM and the trended dispersion of each
     window. Its ``attrs`` hold the common dispersion. Tagwise dispersions are not
     estimated. The current QL test does not use the trend, but it is useful for plots
-    of variability and can be passed to ``test_windows``.
+    of variability and can be passed to ``test_windows``. The p-values then differ a
+    little from edgeR's ``glmQLFit(y, design, dispersion=y$trended.dispersion)``, which
+    keeps the abundances of ``estimateDisp``. See ``dispersion`` in ``test_windows``.
     Labelled inputs are matched by sample name, as in ``test_windows``.
     """
     y = _counts(counts)
@@ -347,7 +350,7 @@ def _coefficient_positions(coef, design):
     """Find coefficients by name in a labelled design, or by zero-based position."""
     p = np.shape(design)[1]
     wanted = [coef] if np.isscalar(coef) or isinstance(coef, tuple) else list(coef)
-    columns = list(design.columns) if isinstance(design, pd.DataFrame) else range(p)
+    columns = list(design.columns) if isinstance(design, pd.DataFrame) else [*range(p)]
     if not wanted or len(set(wanted)) != len(wanted):
         raise ValueError("coef must name one or more different coefficients")
     positions = []
@@ -355,14 +358,19 @@ def _coefficient_positions(coef, design):
         if isinstance(name, bool | np.bool_):
             raise ValueError("coef must hold names or zero-based positions")
         if name in columns:
-            positions.append(list(columns).index(name))
+            if columns.count(name) > 1:
+                raise ValueError(f"design has several coefficients named {name!r}")
+            positions.append(columns.index(name))
         elif isinstance(name, int | np.integer) and 0 <= name < p:
             positions.append(int(name))
         else:
             raise ValueError(f"coef {name!r} is not a coefficient of the design")
     if len(set(positions)) != len(positions):
         raise ValueError("coef must name one or more different coefficients")
-    return positions, [columns[i] for i in positions]
+    names = [columns[i] for i in positions]
+    if len(set(names)) != len(names):
+        raise ValueError(f"design has several coefficients with one name: {few(names)}")
+    return positions, names
 
 
 def _contrast_matrix(contrast, design):
@@ -377,6 +385,8 @@ def _contrast_matrix(contrast, design):
         if isinstance(contrast, pd.DataFrame)
         else range(1, c.shape[1] + 1 if c.ndim == 2 else 2)
     )
+    if len(set(names)) != len(names):
+        raise ValueError(f"contrast has duplicate column names: {few(names)}")
     if c.ndim == 1:
         c = c[:, None]
     if (
@@ -414,6 +424,14 @@ def _window_offsets(offsets, counts, shape, library_sizes):
     return values - values.mean(axis=1, keepdims=True) + np.mean(np.log(library_sizes))
 
 
+def _outside():
+    """Return the warning level of the first caller that is not in this package."""
+    level, frame = 1, sys._getframe(1)
+    while frame.f_back and frame.f_globals.get("__name__", "").startswith("csawpy."):
+        level, frame = level + 1, frame.f_back
+    return level
+
+
 def _warn_few_replicates(x):
     df = x.shape[0] - x.shape[1]
     if df > 2:
@@ -425,7 +443,7 @@ def _warn_few_replicates(x):
         "at FDR 0.05 with edgeR's current method and 6 with the legacy method. Treat "
         "calls as candidates and add replicates if you can.",
         UserWarning,
-        stacklevel=3,
+        stacklevel=_outside(),
     )
 
 
@@ -458,10 +476,12 @@ def test_windows(
     one ``logFC.<name>`` column for each. The legacy method takes one contrast.
 
     ``dispersion=None`` estimates a common dispersion. The current method uses the most
-    abundant windows for this, and lowers given values above 4 to 4. ``offsets`` takes
-    a matrix from ``norm_offsets`` in place of ``norm_factors``.
-    ``robust=False`` and ``abundance_trend=False`` switch off those parts of the
-    current method. ``poisson_bound`` applies to the legacy method and is on by
+    abundant windows for this, and lowers given values above 4 to 4. With a given
+    dispersion, abundances (``logCPM``) are computed at a dispersion of 0.05, as edgeR
+    does for a DGEList without estimated dispersions. ``offsets`` takes a matrix from
+    ``norm_offsets`` in place of ``norm_factors``. ``robust=False`` and
+    ``abundance_trend=False`` switch off those parts of the current method.
+    ``poisson_bound`` applies to the legacy method and is on by
     default. All-zero windows receive p=1; failed numerical fits raise an error.
 
     A UserWarning is given for two or fewer residual degrees of freedom, such as 2
@@ -492,11 +512,19 @@ def test_windows(
         raise ValueError("give either contrast or coef")
     y = _counts(counts)
     design, library_sizes, norm_factors = match_samples(
-        counts, design=design, library_sizes=library_sizes, norm_factors=norm_factors
+        counts,
+        by_column={"offsets": offsets},
+        design=design,
+        library_sizes=library_sizes,
+        norm_factors=norm_factors,
     )
     if isinstance(counts, pd.DataFrame):
         dispersion = reorder(
             dispersion, counts.index, "dispersion", "counts", "window labels"
+        )
+    elif isinstance(offsets, pd.DataFrame) and isinstance(dispersion, pd.Series):
+        check_same_order(
+            {"offsets": offsets.index, "dispersion": dispersion.index}, "window labels"
         )
     x = _design(design, y.shape[1])
     if coef is None:
@@ -628,7 +656,7 @@ def _legacy_tests(y, x, c, lib, dispersion, poisson_bound):
         warnings.warn(
             "Some nonzero windows have no residual degrees of freedom; inspect df_residual",
             RuntimeWarning,
-            stacklevel=3,
+            stacklevel=_outside(),
         )
     table = pd.DataFrame(
         {
