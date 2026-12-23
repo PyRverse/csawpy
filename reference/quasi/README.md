@@ -32,6 +32,23 @@ up to 1.3e-5 relative when it was rerun on a text copy of the same input. The li
 are: p-values relative 1e-4 and 1e-2 in log10 units, the three dispersions relative
 1e-2, trended dispersion relative 1e-4. Its other limits are the same as above.
 
+### Less common parts of edgeR
+
+`branches.json.gz` was added after a review found parts of the method that no other file
+reaches. Its limits were also committed before the Python results were seen.
+
+- `subset`: the common dispersion of 21,000 windows, where edgeR uses a subset.
+  Relative 1e-6.
+- `high` and `gamma`: means near 3e4 and 3e6 with a dispersion of 1. Adjusted deviances
+  and degrees of freedom relative 1e-6. P-values, fold changes and average QL dispersion
+  as in the table.
+- `capped`: a covariate and a dispersion of 2, where edgeR stops some fits after 250
+  steps. Its deviances for these rows are not valid. For the other rows, deviances agree
+  within relative 1e-6. For the stopped rows, the Python deviance is not above the one at
+  edgeR's last fitted means. P-values of windows with no stopped fit agree within
+  relative 1e-3, because all windows share the moderation. Average QL dispersion:
+  relative 1e-4.
+
 ## Files
 
 | Files | Contents |
@@ -40,6 +57,7 @@ are: p-values relative 1e-4 and 1e-2 in log10 units, the three dispersions relat
 | `windows`, `bins`, `normalization.json` | Filter values, loess offsets and TMM factors |
 | `region_windows`, `regions_*` | 1,500 random windows with their region tables at three width limits and with two fold changes |
 | `nfya*` | Mouse NF-YA ChIP-seq, chromosome 19: window and bin counts with R's results |
+| `branches.json.gz` | The less common parts described above |
 | `reorder.json` | How far edgeR's own results move when samples or windows are reordered |
 | `results.csv` | The Python differences measured by `compare.py` |
 
@@ -93,6 +111,7 @@ controlled.
 Rscript --vanilla reference/quasi/generate.R DIR
 Rscript --vanilla reference/quasi/reorder.R DIR
 Rscript --vanilla reference/quasi/nfya.R BAM_DIR DIR
+Rscript --vanilla reference/quasi/branches.R DIR
 python reference/quasi/compare.py results.csv
 ```
 
