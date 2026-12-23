@@ -174,7 +174,7 @@ factors = pd.Series(cs.tmm_factors(bins.counts, bins.library_sizes), index=sampl
 ```
 
 ```r
-data <- normFactors(bins, se.out=data)
+kept <- normFactors(bins, se.out=data[keep, ])
 ```
 
 If the plot below shows a cloud that bends, use offsets instead, and pass
@@ -185,8 +185,11 @@ offsets = cs.norm_offsets(data.counts[keep], data.library_sizes)
 ```
 
 ```r
-data <- normOffsets(data[keep, ])
+kept <- normOffsets(data[keep, ])
 ```
+
+In R, start this alternative from `data` too, and not from the result of `normFactors`.
+Factors that the object still holds would change the p-values.
 
 Factors from bins keep a real global change in binding visible. Offsets remove it.
 
@@ -214,11 +217,11 @@ print(
 ```
 
 ```r
-y <- asDGEList(data[keep, ])
+y <- asDGEList(kept)
 y <- estimateDisp(y, design)
 fit <- glmQLFit(y, design, robust=TRUE)
 tested <- glmQLFTest(fit, coef=2)
-merged <- mergeResults(data[keep, ], tested$table, tol=100,
+merged <- mergeResults(kept, tested$table, tol=100,
                        merge.args=list(max.width=5000))
 ```
 
