@@ -100,6 +100,7 @@ def main():
             design,
             settings["contrast"],
             library_sizes=data.library_sizes,
+            edger4_deviance=True,
             **scaling,
         )
     lap("test")

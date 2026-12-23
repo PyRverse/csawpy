@@ -19,7 +19,7 @@ import csawpy as cs
 from csawpy._edger import nb
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "null"), str(ROOT / "quasi")]
+sys.path[:0] = [str(ROOT / "quasi"), str(ROOT / "null")]
 MEANS, DISPERSIONS = (30, 300, 3_000, 30_000), (0, 1e-5, 5e-5, 1e-3, 0.05)
 COVARIATE = [0.1, 0.9, -0.4, 1.3, 0.2, -1.1, 0.6, 0.5]
 

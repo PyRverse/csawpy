@@ -149,6 +149,7 @@ def main():
                         merge_gap=100,
                         max_width=5_000,
                         method=method,
+                        edger4_deviance=method == "ql",
                     )
             except (ValueError, RuntimeError, ArithmeticError) as error:
                 rows.append(row | {"error": f"{type(error).__name__}: {error}"})

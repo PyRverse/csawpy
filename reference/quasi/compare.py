@@ -1,5 +1,7 @@
 """Measure the largest differences between csawpy and the R results in this folder.
 
+The R results come from edgeR 4.10.7, so csawpy uses its deviance here.
+
 Writes one row for each case and quantity to a CSV file, and exits with status 1 if any
 limit in README.md is missed. tests/test_quasi.py also checks the filter, offsets,
 factors and region tables.
@@ -65,7 +67,9 @@ def compare_case(name, case):
     if case["offsets"]:
         test["offsets"] = columns(table, "o")
     for setting, robust in (("robust", True), ("default", False)):
-        found = cs.test_windows(y, design, library_sizes=lib, robust=robust, **test)
+        found = cs.test_windows(
+            y, design, library_sizes=lib, robust=robust, edger4_deviance=True, **test
+        )
         for row in p_values(found.PValue, table[f"p_{setting}"], limits):
             yield setting, *row
     changes = found.filter(regex="^logFC").to_numpy()
@@ -79,7 +83,9 @@ def compare_case(name, case):
         difference = relative(found.attrs[ours], case[theirs])
         yield "both", ours, difference, limits["dispersion"]
     if not case["offsets"]:
-        trend = cs.estimate_dispersion_trend(y, design, lib).dispersion
+        trend = cs.estimate_dispersion_trend(
+            y, design, lib, edger4_deviance=True
+        ).dispersion
         yield "both", "trend", relative(trend, table.trend), limits["trend"]
 
 
@@ -116,7 +122,14 @@ def compare_nfya():
         ("offset", {"offsets": offsets}),
     ):
         result = cs.analyze(
-            y[keep], kept, design, coef=1, library_sizes=lib, merge_gap=1000, **options
+            y[keep],
+            kept,
+            design,
+            coef=1,
+            library_sizes=lib,
+            merge_gap=1000,
+            edger4_deviance=True,
+            **options,
         )
         for row in p_values(result.windows.PValue, expected[f"p_{setting}"], DEFAULT):
             yield setting, *row
