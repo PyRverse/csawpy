@@ -29,7 +29,8 @@ def test_tutorial_runs(tmp_path):
         text=True,
     )
     assert run.returncode == 0, run.stderr
-    assert not run.stderr
+    # Matplotlib may say on a slow machine that it builds its font list.
+    assert not [x for x in run.stderr.splitlines() if "font cache" not in x]
     shown = "".join(body for language, body in blocks if language == "text")
     assert len(shown.splitlines()) == 4
     for line in shown.splitlines():

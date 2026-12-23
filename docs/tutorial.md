@@ -193,9 +193,7 @@ Factors from bins keep a real global change in binding visible. Offsets remove i
 ## 4. Test windows and merge them into regions
 
 ```python
-design = pd.DataFrame(
-    {"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=samples
-)
+design = pd.DataFrame({"control": 1, "treated": [0, 0, 0, 1, 1, 1]}, index=samples)
 result = cs.analyze(
     data.counts[keep],
     data.windows[keep],
@@ -210,7 +208,9 @@ regions = result.regions
 called = regions[regions.FDR <= 0.05]
 print(len(regions), "regions tested")
 print(len(called), "regions called")
-print(called[["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]].head())
+print(
+    called[["chrom", "start", "end", "num_tests", "direction", "PValue", "FDR"]].head()
+)
 ```
 
 ```r

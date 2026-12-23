@@ -25,11 +25,10 @@ one fragment is counted in several windows.
 | `varying` (main) | 80 | differs between sites, around 0.07 (scaled inverse chi-square, 20 df) | current and legacy | 500 |
 | `constant` | 80 | 0.07 at every site | current | 500 |
 | `large` | 2,000 | as `varying` | current | 200 |
+| `rough` (added later) | 80 | 0.04 + 0.5 / mean of the site, and differs more between sites (10 df) | current and legacy | 500 |
 
 Designs are 2 against 2, 3 against 3 and 5 against 5 samples. `large` has fewer data sets
 because of its running time. The legacy method is too slow for it.
-
-| `rough` (added later) | 80 | 0.04 + 0.5 / mean of the site, and differs more between sites (10 df) | current and legacy | 500 |
 
 A dispersion of 0.07 is a typical value for ChIP-seq in the csaw guide. The other numbers
 are choices of this project, not estimates from a study. The simulation has no batch
@@ -64,9 +63,9 @@ adjusted after the results are seen.
 
 ## The same data in R
 
-The first 50 data sets of each design in `varying` and `rough` are also tested in R, starting from
-the kept windows, the bins and the library sizes, with csaw 1.46.0, edgeR 4.10.7 and
-limma 3.68.4. The limits are:
+The first 50 data sets of each design in `varying` and `rough` are also tested in R,
+starting from the kept windows, the bins and the library sizes, with csaw 1.46.0, edgeR
+4.10.7 and limma 3.68.4. The limits are:
 
 | Quantity | Current method | Legacy method |
 | --- | --- | --- |
