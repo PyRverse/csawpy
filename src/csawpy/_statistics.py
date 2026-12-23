@@ -438,10 +438,11 @@ def _warn_few_replicates(x):
         return
     warnings.warn(
         f"Only {df} residual degree{'s' if df > 1 else ''} of freedom "
-        f"({x.shape[0]} samples, {x.shape[1]} coefficients). In 50 simulated data sets "
-        "with 2 against 2 samples and no true difference, 11 had at least one window "
-        "at FDR 0.05 with edgeR's current method and 6 with the legacy method. Treat "
-        "calls as candidates and add replicates if you can.",
+        f"({x.shape[0]} samples, {x.shape[1]} coefficients). In simulations with "
+        "2 against 2 samples and no true difference, 4 to 12 percent of data sets had a "
+        "call at FDR 0.05 with edgeR's current method and 4 to 7 percent with the legacy "
+        "method. At most 5 percent should. Treat calls as candidates and add replicates "
+        "if you can.",
         UserWarning,
         stacklevel=_outside(),
     )

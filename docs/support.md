@@ -121,10 +121,13 @@ with extreme simulated offsets.
 
 ### Few replicates
 
-In a pilot of 50 simulated data sets with 2 against 2 samples and no true difference, 11
-had at least one window or region at FDR 0.05 with edgeR's current method, and 6 with the
-legacy method. The pilot is not archived in the repository. csawpy warns but still
-reports the results.
+At FDR 0.05, at most 5 percent of data sets without any true difference should have a call.
+In a [simulation](../reports/null/2026-12-23.md) with 2 against 2 samples it was 4 to 12
+percent with edgeR's current method, depending on the setting, and 4 to 7 percent with the
+legacy method. csawpy warns for two or fewer residual degrees of freedom but still reports
+the results. More replicates did not remove the excess everywhere: with 3 against 3 samples
+it was 3 to 12 percent and with 5 against 5 samples 3 to 8. R made the same calls in
+the 300 data sets compared. Real data can be worse than simulated data.
 
 ### Estimated dispersion with empty groups, legacy method
 

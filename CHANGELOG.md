@@ -34,7 +34,8 @@ New:
   error. P-values of such windows differ from edgeR. See
   [support](docs/support.md#fits-that-edger-does-not-finish).
 - A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
-  samples, where a pilot often gave false calls.
+  samples. In a [simulation without true differences](reports/null/2026-12-23.md) up to 12
+  percent of such data sets had a call at FDR 0.05, as in edgeR itself.
 - [Comparison on three whole genomes](reports/genome/2026-12-23.md) from BAM files to
   regions. No call differs from Bioconductor 3.23. With
   [3.24](reports/genome/2026-12-23-csaw-1.48.0.md) one of three data sets has 341 calls

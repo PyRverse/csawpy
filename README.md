@@ -22,11 +22,12 @@ analysis yet:
 
 - **Most of this is new.** It is not in version 0.1.0rc2. Duplicates must be marked
   beforehand. CRAM is not supported.
-- **False positives are likely in small studies.** In a pilot with 50 simulated data
-  sets of 2 against 2 samples and no true difference, 11 had at least one call at FDR
-  0.05 with edgeR's current method. With the older method 6 had one. The pilot is too
-  small to show which method is better. csawpy warns about such designs. Matching R
-  does not prove a call right.
+- **False positives can be more common than the FDR says.** In
+  [simulated data without any difference](https://github.com/PyRverse/csawpy/blob/main/reports/null/2026-12-23.md),
+  3 to 12 percent of data sets had a call at FDR 0.05 with edgeR's current method. At most
+  5 percent should. With 2 against 2 samples it was 4 to 12 percent, and more replicates
+  did not always help. R made the same calls in the 300 data sets compared. csawpy warns about designs with very few
+  replicates.
 - **Some csaw functions are missing**, such as local and control filters, weighted
   region tests and annotation.
 

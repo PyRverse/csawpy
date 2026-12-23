@@ -16,6 +16,10 @@ languages, with [data and limits](../reference/genome/README.md) set beforehand:
 [Bioconductor 3.23](../reports/genome/2026-12-23.md) passes on all three, and
 [3.24](../reports/genome/2026-12-23-csaw-1.48.0.md) on one.
 
+**False calls.** A [simulation without true differences](../reports/null/2026-12-23.md) found
+more false calls than FDR 0.05 allows in 6 of 15 settings of the current method and in 2 of
+9 of the legacy method. R agrees in the 300 data sets compared.
+
 ## Legacy method
 
 The rest of this page is about `method="legacy"` and weighted TMM factors, the only

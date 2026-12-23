@@ -3,7 +3,7 @@
 How often does the workflow report something when nothing differs? All samples of a data
 set come from the same distribution, so every call is false.
 
-This page, up to "Files", was written and committed before the study was run. Eleven
+This page, up to "Result", was written and committed before the study was run. Eleven
 data sets with other numbers (900000 and higher) were used to try the scripts and measure
 their speed. None had a false call. Two of them were also compared with R and agreed.
 They are not part of the study.
@@ -84,6 +84,12 @@ starting from the kept windows, the bins and the library sizes, with csaw 1.46.0
 
 They are the limits of [reference/quasi](../quasi/README.md) and
 [validation.md](../../docs/validation.md).
+
+## Result
+
+[Report of 2026-12-23](../../reports/null/2026-12-23.md): **an excess in 6 of 15 settings
+with the current method and in 2 of 9 with the legacy method.** Up to 12 percent of data
+sets had a false call. R makes the same calls in all 300 data sets compared.
 
 ## Files
 

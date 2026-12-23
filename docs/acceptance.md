@@ -51,7 +51,8 @@ another.
 - A comparison with no calls in either language says little about agreement on
   calls, and the report must say so.
 - Matching R is not evidence of error control. If R's method gives false positives,
-  a faithful port gives them too. Error control needs its own study with known truth.
+  a faithful port gives them too. Error control needs its own study with known truth. The
+  [null simulation](../reports/null/2026-12-23.md) is one, and it found an excess.
 
 ## What has been judged so far
 
@@ -70,6 +71,7 @@ another.
 | [Current workflow, NF-YA chromosome 19](../reference/quasi/README.md) | Pass | Pass, starting from R's counts | Not in the repository |
 | [Whole genomes from BAM files](../reports/genome/2026-12-23.md), 3 studies, 3.23 | Pass | Pass, no call differs | No call changes. For p-values, 2.1e-9 at most, less than the largest Python differences |
 | [Whole genomes from BAM files](../reports/genome/2026-12-23-csaw-1.48.0.md), 3 studies, 3.24 | **Fail** for H3K9ac and K562 | **Fail** for H3K9ac, with 341 calls that differ, and for K562, with none | No call changes. The cause is known: edgeR 5 and limma 4 differ from 3.23 |
+| [Data without true differences](../reports/null/2026-12-23.md), 300 simulated data sets | Not a separate check | Pass, starting from filtered counts | Not in the repository |
 | [Background filter from window counts](../reference/filter/README.md) | Pass | Not a test of calls | Not in the repository |
 
 The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
