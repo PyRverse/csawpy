@@ -209,7 +209,7 @@ def python_pipeline(root):
     counts = cs.count_windows(windows, fragments)
     keep = cs.filter_windows(counts, sizes, min_cpm=20, min_samples=2)
     background = bins[SAMPLES].to_numpy()
-    factors = cs.tmm_factors(background, sizes)
+    factors = cs.tmm_factors(background, sizes, weighted=True)
     y = counts.loc[keep, SAMPLES]
     phi = cs.estimate_dispersion(y, DESIGN, sizes, norm_factors=factors)
     table = cs.test_windows(
@@ -220,6 +220,7 @@ def python_pipeline(root):
         dispersion=phi,
         norm_factors=factors,
         poisson_bound=True,
+        method="legacy",
     )
     return {
         "check_retained": retained.reset_index(drop=True),
@@ -346,6 +347,7 @@ def compare(py, reference):
         library_sizes=py["sizes"],
         dispersion=record["common_dispersion"],
         norm_factors=record["norm_factors"],
+        method="legacy",
     ).reset_index(drop=True)
     conditional = [
         numeric(f"conditional_{col}", keys, r_windows[col], diagnostic[col], STATISTIC)

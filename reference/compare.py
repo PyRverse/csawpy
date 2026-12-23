@@ -21,7 +21,7 @@ report = {
 for case in ("two-group", "covariate", "zeros", "estimated"):
     data = json.loads((root / f"{case}-input.json").read_text())
     reference = pd.read_csv(root / f"{case}-expected.csv")
-    actual = csawpy.test_windows(**data)
+    actual = csawpy.test_windows(**data, method="legacy")
     cols = [
         "F",
         "PValue",

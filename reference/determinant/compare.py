@@ -44,7 +44,7 @@ def inspect(path):
         with patch.object(core, "_adjusted_loglik", function):
             phi = cs.estimate_dispersion(y, x, sizes)
         table = cs.test_windows(
-            y, x, ref["contrast"], library_sizes=sizes, dispersion=phi
+            y, x, ref["contrast"], library_sizes=sizes, dispersion=phi, method="legacy"
         )
         gate = nfya.numeric(
             "phi", [""], [ref["dispersion"]], [phi], nfya.BUDGETS["dispersion"]

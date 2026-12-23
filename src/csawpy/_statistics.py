@@ -1,18 +1,18 @@
-"""Statistical core; adaptations of csaw/edgeR/limma are credited in NOTICE.
+"""Window tests, dispersions and TMM factors; sources are credited in NOTICE.
 
-The supported QL mode corresponds to edgeR legacy=True, robust=False,
-abundance.trend=False, prior.count=0. Current edgeR v4 defaults differ.
+The current quasi-likelihood (QL) method is in the _edger folder. The code here for
+method="legacy" corresponds to edgeR with legacy=TRUE, robust=FALSE,
+abundance.trend=FALSE and prior.count=0.
 """
 
 import warnings
-from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 from scipy import linalg, optimize, special, stats
 
-from ._intervals import merge_windows
-from ._labels import check_same_order, match_samples, reorder
+from ._edger import nb, quasi
+from ._labels import match_samples, reorder
 
 
 def _counts(counts):
@@ -67,9 +67,19 @@ def _bh(p):
 
 
 def tmm_factors(
-    counts, library_sizes=None, *, reference=None, logratio_trim=0.3, sum_trim=0.05
+    counts,
+    library_sizes=None,
+    *,
+    weighted=False,
+    reference=None,
+    logratio_trim=0.3,
+    sum_trim=0.05,
 ):
-    """Weighted TMM factors with product one, matching edgeR's TMM settings.
+    """TMM normalization factors with product one.
+
+    The default takes plain trimmed means, as csaw's normFactors. With
+    ``weighted=True``, log ratios count by their precision, as in edgeR's
+    normLibSizes. That was the only choice up to version 0.1.0rc2.
 
     For a binding workflow, estimate these on background bins with mapped-fragment
     library sizes, then apply the factors to the selected windows.
@@ -113,12 +123,13 @@ def tmm_factors(
             continue
         m = np.log2((obs / lib[j]) / (ref / lib[int(reference)]))
         a = (np.log2(obs / lib[j]) + np.log2(ref / lib[int(reference)])) / 2
+        # The variances are used only as weights.
         v = (lib[j] - obs) / lib[j] / obs + (lib[int(reference)] - ref) / lib[
             int(reference)
         ] / ref
         if np.max(np.abs(m)) < 1e-6:
             continue
-        if np.any(v <= 0):
+        if weighted and np.any(v <= 0):
             raise ValueError(
                 "library_sizes must exceed individual feature counts for weighted TMM"
             )
@@ -126,8 +137,10 @@ def tmm_factors(
         lo_m, lo_a = np.floor(n * logratio_trim) + 1, np.floor(n * sum_trim) + 1
         mr, ar = stats.rankdata(m), stats.rankdata(a)
         keep = (mr >= lo_m) & (mr <= n + 1 - lo_m) & (ar >= lo_a) & (ar <= n + 1 - lo_a)
-        if np.any(keep):
+        if np.any(keep) and weighted:
             factors[j] = 2 ** (np.sum(m[keep] / v[keep]) / np.sum(1 / v[keep]))
+        elif np.any(keep):
+            factors[j] = 2 ** np.mean(m[keep])
     return factors / np.exp(np.mean(np.log(factors)))
 
 
@@ -262,7 +275,8 @@ def estimate_dispersion(
     """Common NB dispersion by Cox-Reid adjusted profile likelihood.
 
     Matches the unweighted, unsubsampled edgeR dispCoxReid objective on [0,4].
-    This is a common dispersion, not edgeR's trended/tagwise dispersion pipeline.
+    ``test_windows`` uses it with ``method="legacy"``. See
+    ``estimate_dispersion_trend`` for edgeR's estimateDisp.
     Labelled inputs are matched by sample name, as in ``test_windows``.
     """
     y = _counts(counts)
@@ -298,37 +312,185 @@ def estimate_dispersion(
     return float(result.x**4)
 
 
-def test_windows(
-    counts,
-    design,
-    contrast,
-    *,
-    library_sizes,
-    dispersion=None,
-    norm_factors=None,
-    poisson_bound=True,
-):
-    """Legacy nonrobust, untrended QL F-tests for a single numeric contrast.
+def estimate_dispersion_trend(counts, design, library_sizes, *, norm_factors=None):
+    """Common and abundance-trended NB dispersions, as edgeR's estimateDisp.
 
-    With dispersion=None, estimate a common Cox-Reid dispersion. This does not
-    implement current edgeR v4 adjusted deviances or robust/trended moderation.
-    All-zero windows receive p=1; failed numerical fits raise an error.
-
-    Labels are matched by name and put in the order of ``counts``: the index of a
-    design DataFrame and of library_sizes and norm_factors Series against the
-    columns of a counts DataFrame, the index of a contrast Series against the
-    columns of a design DataFrame, and the index of a dispersion Series against the
-    rows of a counts DataFrame. Different, duplicate or missing names raise a
-    ValueError, and so does a default 0, 1, 2, ... index facing real names. If counts
-    is a plain array, the labelled sample inputs must agree in names and order.
-    Plain arrays and lists are used by position, and so is any label with nothing to
-    be compared with, such as a dispersion Series next to a plain counts array.
+    Return a DataFrame with the average log2 CPM and the trended dispersion of each
+    window. Its ``attrs`` hold the common dispersion. Tagwise dispersions are not
+    estimated. The current QL test does not use the trend, but it is useful for plots
+    of variability and can be passed to ``test_windows``.
+    Labelled inputs are matched by sample name, as in ``test_windows``.
     """
     y = _counts(counts)
+    design, library_sizes, norm_factors = match_samples(
+        counts, design=design, library_sizes=library_sizes, norm_factors=norm_factors
+    )
+    x = _design(design, y.shape[1])
+    lib = _effective_sizes(library_sizes, norm_factors, y.shape[1])
+    common, abundance, trended = nb.estimate_dispersions(y, lib, np.log(lib), x)
+    table = pd.DataFrame(
+        {"logCPM": abundance, "dispersion": trended},
+        index=counts.index if isinstance(counts, pd.DataFrame) else None,
+    )
+    table.attrs["common_dispersion"] = float(common)
+    return table
+
+
+def _effective_sizes(library_sizes, norm_factors, n):
+    lib = _positive_vector(library_sizes, n, "library_sizes")
+    if norm_factors is None:
+        return lib
+    return lib * _positive_vector(norm_factors, n, "norm_factors")
+
+
+def _coefficient_positions(coef, design):
+    """Find coefficients by name in a labelled design, or by zero-based position."""
+    p = np.shape(design)[1]
+    wanted = [coef] if np.isscalar(coef) or isinstance(coef, tuple) else list(coef)
+    columns = list(design.columns) if isinstance(design, pd.DataFrame) else range(p)
+    if not wanted or len(set(wanted)) != len(wanted):
+        raise ValueError("coef must name one or more different coefficients")
+    positions = []
+    for name in wanted:
+        if isinstance(name, bool | np.bool_):
+            raise ValueError("coef must hold names or zero-based positions")
+        if name in columns:
+            positions.append(list(columns).index(name))
+        elif isinstance(name, int | np.integer) and 0 <= name < p:
+            positions.append(int(name))
+        else:
+            raise ValueError(f"coef {name!r} is not a coefficient of the design")
+    if len(set(positions)) != len(positions):
+        raise ValueError("coef must name one or more different coefficients")
+    return positions, [columns[i] for i in positions]
+
+
+def _contrast_matrix(contrast, design):
+    """Return a coefficients-by-contrasts matrix and the names of the contrasts."""
     if isinstance(design, pd.DataFrame):
         contrast = reorder(
             contrast, design.columns, "contrast", "design", "coefficient names"
         )
+    c = np.asarray(contrast, dtype=float)
+    names = (
+        list(contrast.columns)
+        if isinstance(contrast, pd.DataFrame)
+        else range(1, c.shape[1] + 1 if c.ndim == 2 else 2)
+    )
+    if c.ndim == 1:
+        c = c[:, None]
+    if (
+        c.ndim != 2
+        or c.shape[0] != np.shape(design)[1]
+        or c.shape[1] == 0
+        or not np.all(np.isfinite(c))
+        or not np.any(c != 0)
+    ):
+        raise ValueError(
+            "contrast must be a finite nonzero coefficient vector, or a matrix with "
+            "one such column for each contrast"
+        )
+    if np.linalg.matrix_rank(c) != c.shape[1]:
+        raise ValueError("the columns of contrast must be linearly independent")
+    return c, names
+
+
+def _window_dispersion(dispersion, n):
+    phi = np.asarray(dispersion, dtype=float)
+    if phi.shape not in ((), (n,)) or np.any(~np.isfinite(phi)) or np.any(phi < 0):
+        raise ValueError("dispersion must be a nonnegative scalar or per-window vector")
+    return phi
+
+
+def _window_offsets(offsets, counts, shape, library_sizes):
+    """Check offsets and give each row the mean of the log library sizes."""
+    kind = "sample names"
+    if isinstance(offsets, pd.DataFrame) and isinstance(counts, pd.DataFrame):
+        offsets = reorder(offsets.T, counts.columns, "offsets", "counts", kind).T
+        offsets = reorder(offsets, counts.index, "offsets", "counts", "window labels")
+    values = np.asarray(offsets, dtype=float)
+    if values.shape != shape or not np.all(np.isfinite(values)):
+        raise ValueError("offsets must be a finite matrix with the shape of counts")
+    return values - values.mean(axis=1, keepdims=True) + np.mean(np.log(library_sizes))
+
+
+def _warn_few_replicates(x):
+    df = x.shape[0] - x.shape[1]
+    if df > 2:
+        return
+    warnings.warn(
+        f"Only {df} residual degree{'s' if df > 1 else ''} of freedom "
+        f"({x.shape[0]} samples, {x.shape[1]} coefficients). In 50 simulated data sets "
+        "with 2 against 2 samples and no true difference, 11 had at least one window "
+        "at FDR 0.05 with edgeR's current method and 6 with the legacy method. Treat "
+        "calls as candidates and add replicates if you can.",
+        UserWarning,
+        stacklevel=3,
+    )
+
+
+def test_windows(
+    counts,
+    design,
+    contrast=None,
+    *,
+    library_sizes,
+    dispersion=None,
+    norm_factors=None,
+    offsets=None,
+    coef=None,
+    method="ql",
+    robust=None,
+    abundance_trend=None,
+    poisson_bound=None,
+):
+    """Quasi-likelihood (QL) F-tests for each window.
+
+    The default, ``method="ql"``, is edgeR's current method with ``robust=True``, as in
+    the csaw guide: estimateDisp, glmQLFit and glmQLFTest of edgeR 4.10.7. Log2 fold
+    changes are shrunk with edgeR's prior count of 0.125. ``method="legacy"`` is the
+    older method without robust or trended moderation or shrinkage. It was the only
+    one up to version 0.1.0rc2, and its numbers have not changed.
+
+    Give either a ``contrast`` or ``coef``. ``coef`` is a coefficient's name in a
+    design DataFrame or its position, starting at zero. A list of coefficients, or a
+    matrix with one contrast in each column, is tested jointly, and the table then has
+    one ``logFC.<name>`` column for each. The legacy method takes one contrast.
+
+    ``dispersion=None`` estimates a common dispersion. The current method uses the most
+    abundant windows for this, and lowers given values above 4 to 4. ``offsets`` takes
+    a matrix from ``norm_offsets`` in place of ``norm_factors``.
+    ``robust=False`` and ``abundance_trend=False`` switch off those parts of the
+    current method. ``poisson_bound`` applies to the legacy method and is on by
+    default. All-zero windows receive p=1; failed numerical fits raise an error.
+
+    A UserWarning is given for two or fewer residual degrees of freedom, such as 2
+    against 2 samples.
+
+    Labels are matched by name and put in the order of ``counts``: the index of a
+    design DataFrame and of library_sizes and norm_factors Series against the
+    columns of a counts DataFrame, the index of a contrast against the columns of a
+    design DataFrame, and the index of a dispersion Series against the rows of a
+    counts DataFrame. An offsets DataFrame is matched on both. Different, duplicate or
+    missing names raise a ValueError, and so does a default 0, 1, 2, ... index facing
+    real names. If counts is a plain array, the labelled sample inputs must agree in
+    names and order. Plain arrays and lists are used by position, and so is any label
+    with nothing to be compared with, such as a dispersion Series next to a plain
+    counts array.
+    """
+    if method not in ("ql", "legacy"):
+        raise ValueError('method must be "ql" or "legacy"')
+    if method == "legacy" and (robust or abundance_trend or offsets is not None):
+        raise ValueError(
+            'method="legacy" has no robust, abundance_trend or offsets option'
+        )
+    if method == "ql" and poisson_bound:
+        raise ValueError('poisson_bound applies only to method="legacy"')
+    if offsets is not None and norm_factors is not None:
+        raise ValueError("give either offsets or norm_factors")
+    if (contrast is None) == (coef is None):
+        raise ValueError("give either contrast or coef")
+    y = _counts(counts)
     design, library_sizes, norm_factors = match_samples(
         counts, design=design, library_sizes=library_sizes, norm_factors=norm_factors
     )
@@ -337,23 +499,99 @@ def test_windows(
             dispersion, counts.index, "dispersion", "counts", "window labels"
         )
     x = _design(design, y.shape[1])
-    c = np.asarray(contrast, dtype=float)
-    if c.shape != (x.shape[1],) or not np.all(np.isfinite(c)) or not np.any(c != 0):
-        raise ValueError("contrast must be a finite nonzero coefficient vector")
-    lib = _positive_vector(library_sizes, y.shape[1], "library_sizes")
-    norm = (
-        np.ones(y.shape[1])
-        if norm_factors is None
-        else _positive_vector(norm_factors, y.shape[1], "norm_factors")
+    if coef is None:
+        c, names = _contrast_matrix(contrast, design)
+        positions = None
+    else:
+        positions, names = _coefficient_positions(coef, design)
+        c = np.eye(x.shape[1])[:, positions]
+    lib = _effective_sizes(library_sizes, norm_factors, y.shape[1])
+    if dispersion is not None:
+        dispersion = _window_dispersion(dispersion, len(y))
+    if method == "legacy":
+        if c.shape[1] != 1:
+            raise ValueError('method="legacy" tests one contrast at a time')
+        poisson_bound = True if poisson_bound is None else poisson_bound
+        table = _legacy_tests(y, x, c[:, 0], lib, dispersion, poisson_bound)
+    else:
+        offset = np.log(lib)
+        if offsets is not None:
+            offset = _window_offsets(offsets, counts, y.shape, lib)
+        table = _current_tests(
+            y,
+            x,
+            c,
+            positions,
+            names,
+            lib,
+            offset,
+            dispersion,
+            robust is None or robust,
+            abundance_trend is None or abundance_trend,
+        )
+    if isinstance(counts, pd.DataFrame):
+        table.index = counts.index
+    _warn_few_replicates(x)
+    return table
+
+
+# The public name starts with "test_", so pytest would otherwise collect it.
+test_windows.__test__ = False
+
+
+def _current_tests(
+    y, x, c, positions, names, lib, offset, dispersion, robust, abundance_trend
+):
+    if dispersion is None:
+        common, abundance, _ = nb.estimate_dispersions(y, lib, offset, x, trend=False)
+    else:
+        abundance = nb.average_log_cpm(y, np.log(lib))
+    fitted = quasi.fit(
+        y,
+        offset,
+        x,
+        abundance,
+        dispersion=dispersion,
+        robust=robust,
+        abundance_trend=abundance_trend,
+    )
+    change, statistic, rank, total, p = quasi.f_test(
+        fitted, None if positions is not None else c, positions
+    )
+    labels = ["logFC"] if len(names) == 1 else [f"logFC.{name}" for name in names]
+    table = pd.DataFrame(dict(zip(labels, change.T, strict=True)))
+    table = table.assign(
+        logCPM=abundance,
+        F=statistic,
+        PValue=p,
+        FDR=_bh(p),
+        dispersion=np.broadcast_to(fitted.dispersion, len(y)),
+        deviance=fitted.deviance,
+        df_residual=fitted.df,
+        ql_dispersion=fitted.variance,
+        ql_posterior=fitted.posterior,
+        prior_df=fitted.prior_df,
+        prior_variance=fitted.prior_variance,
+        df_total=total,
+    )
+    table.attrs.update(
+        method=f"edgeR 4 QL; robust={bool(robust)}; "
+        f"abundance_trend={bool(abundance_trend)}; shrunk logFC",
+        df_test=int(rank),
+        average_ql_dispersion=float(fitted.average_ql),
     )
     if dispersion is None:
-        dispersion = estimate_dispersion(y, x, lib, norm_factors=norm)
-    phi = np.asarray(dispersion, dtype=float)
-    if phi.ndim == 0:
-        phi = np.full(len(y), phi)
-    if phi.shape != (len(y),) or np.any(~np.isfinite(phi)) or np.any(phi < 0):
-        raise ValueError("dispersion must be a nonnegative scalar or per-window vector")
-    offset = np.log(lib * norm)
+        table.attrs.update(
+            common_dispersion=float(common), ql_common=float(fitted.dispersion)
+        )
+    return table
+
+
+def _legacy_tests(y, x, c, lib, dispersion, poisson_bound):
+    if dispersion is None:
+        dispersion = estimate_dispersion(y, x, lib)
+    phi = np.broadcast_to(np.asarray(dispersion, dtype=float), len(y)).copy()
+    offset = np.log(lib)
     reduced = x @ linalg.null_space(c[None, :])
     df = np.full(len(y), y.shape[1] - x.shape[1], dtype=float)
     dev, lr, logfc = np.zeros((3, len(y)))
@@ -390,9 +628,8 @@ def test_windows(
         warnings.warn(
             "Some nonzero windows have no residual degrees of freedom; inspect df_residual",
             RuntimeWarning,
-            stacklevel=2,
+            stacklevel=3,
         )
-    index = counts.index if isinstance(counts, pd.DataFrame) else None
     table = pd.DataFrame(
         {
             "logFC": logfc,
@@ -408,83 +645,6 @@ def test_windows(
             "prior_variance": prior_var,
             "df_total": total_df,
         },
-        index=index,
     )
     table.attrs["method"] = "edgeR legacy nonrobust untrended QL; unshrunk logFC"
     return table
-
-
-# The public name starts with "test_", so pytest would otherwise collect it.
-test_windows.__test__ = False
-
-
-def combine_tests(ids, table):
-    """Unweighted Simes p-values per region, then BH across regions.
-
-    Clusters must be defined independently of p-values. Do not cluster only
-    significant windows. Direction summaries and weighted tests are deferred.
-    """
-    ids = np.asarray(ids)
-    if ids.ndim != 1 or len(ids) != len(table) or pd.isna(ids).any():
-        raise ValueError("one nonmissing region ID is required per test")
-    if "PValue" not in table:
-        raise ValueError("table needs a PValue column")
-    p = np.asarray(table.PValue, dtype=float)
-    if np.any(~np.isfinite(p)) or np.any((p < 0) | (p > 1)):
-        raise ValueError("p-values must be finite and between zero and one")
-    rows = []
-    for key in pd.unique(ids):
-        pos = np.flatnonzero(ids == key)
-        ordered = np.sort(p[pos])
-        simes = min(1.0, float(np.min(ordered * len(pos) / np.arange(1, len(pos) + 1))))
-        rows.append((key, len(pos), simes))
-    out = pd.DataFrame(rows, columns=["region_id", "num_tests", "PValue"])
-    out["FDR"] = _bh(out.PValue)
-    return out
-
-
-@dataclass(frozen=True)
-class BindingResult:
-    windows: pd.DataFrame
-    regions: pd.DataFrame
-    region_ids: np.ndarray
-
-
-def analyze(
-    counts,
-    windows,
-    design,
-    contrast,
-    *,
-    library_sizes,
-    dispersion=None,
-    norm_factors=None,
-    merge_gap=100,
-):
-    """Test already abundance-filtered windows and aggregate every tested window.
-
-    Labelled inputs are matched by name, as in ``test_windows``. With plain counts, a
-    dispersion Series must have the same index as ``windows``, in the same order.
-    """
-    if len(counts) != len(windows):
-        raise ValueError("counts and windows must have the same number of rows")
-    if isinstance(counts, pd.DataFrame) and not counts.index.equals(windows.index):
-        raise ValueError("counts and windows DataFrame indices must match in order")
-    if not isinstance(counts, pd.DataFrame) and isinstance(dispersion, pd.Series):
-        check_same_order(
-            {"windows": windows.index, "dispersion": dispersion.index}, "window labels"
-        )
-    clusters = merge_windows(windows, tol=merge_gap)
-    tests = test_windows(
-        counts,
-        design,
-        contrast,
-        library_sizes=library_sizes,
-        dispersion=dispersion,
-        norm_factors=norm_factors,
-    )
-    combined = combine_tests(clusters.ids, tests)
-    regions = clusters.regions.assign(
-        region_id=np.arange(1, len(clusters.regions) + 1)
-    ).merge(combined, on="region_id", validate="one_to_one", sort=False)
-    return BindingResult(tests, regions, clusters.ids)
