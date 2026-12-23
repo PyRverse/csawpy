@@ -7,14 +7,23 @@ an "or later" grant, and the edgeR and limma terms, GPL (>= 2), permit version 3
 
 | Source | Pin / audited functions |
 | --- | --- |
-| [csaw](https://github.com/bioc/csaw/tree/ce50500871243747fae230c752dc2d4fec5093ee) | 1.46.0; mergeWindows, combineTests |
-| [edgeR](https://github.com/bioc/edgeR/tree/27ba7b39d819e68df2ecdea9f32a4b6039b2a0b5) | 4.10.7; calcNormFactors, dispCoxReid, glmQLFit, glmQLFTest |
-| [limma](https://bioconductor.org/packages/limma/) | Runtime 3.68.4; fitFDist, squeezeVar, legacy untrended mode |
+| [csaw](https://github.com/bioc/csaw/tree/ce50500871243747fae230c752dc2d4fec5093ee) | 1.46.0; mergeWindows, mergeResults, combineTests, getBestTest, normFactors, normOffsets, scaledAverage, filterWindowsGlobal |
+| [metapod](https://bioconductor.org/packages/metapod/) | 1.20.0, GPL-3; groupedSimes, groupedHolmMin, countGroupedDirection, summarizeGroupedDirection |
+| [edgeR](https://github.com/bioc/edgeR/tree/27ba7b39d819e68df2ecdea9f32a4b6039b2a0b5) | 4.10.7; calcNormFactors, dispCoxReid, estimateDisp, aveLogCPM, addPriorCount, mglmOneGroup, mglmLevenberg, glmQLFit, glmQLFTest, src/ql_weights.c |
+| [limma](https://bioconductor.org/packages/limma/) | 3.68.4; fitFDist and squeezeVar in legacy untrended mode, fitFDistUnequalDF1, loessFit, weightedLowess, chooseLowessSpan |
+| [locfit](https://cran.r-project.org/package=locfit) | 1.5-9.12, GPL (>= 2); local constant fits |
+| R stats | 4.6.1, GPL (>= 2); optimize, spline and lowess |
 
-The NB log-link solver is a Python Fisher-scoring implementation with step
-halving. It does not copy edgeR's C optimizer. Numerical comparisons are scoped
-to the recorded fixtures and tolerances. Region p-values implement the
-unweighted Simes procedure; no metapod source is redistributed.
+**Current method.** `src/csawpy/_edger/` is rewritten in NumPy from edgeR, limma,
+locfit and R. It keeps their starting values, stopping rules and smoothing details.
+`constants.py` holds the 2,196 Chebyshev coefficients of edgeR's `src/ql_weights.c`.
+Nothing in this folder comes from csaw or metapod, so its files are offered under
+GPL-3.0-or-later and can be reused under those terms. `_normalize.py` and `_regions.py`
+are adapted from csaw and metapod and are GPL-3.0-only, like the package.
+
+**Legacy method.** The NB log-link solver is a Python Fisher-scoring implementation
+with step halving. It does not copy edgeR's C optimizer. Numerical comparisons are
+scoped to the recorded fixtures and tolerances.
 
 References:
 
@@ -26,6 +35,12 @@ References:
   https://doi.org/10.1093/bioinformatics/btp616
 - Robinson MD, Oshlack A (2010). A scaling normalization method for differential
   expression analysis of RNA-seq data. https://doi.org/10.1186/gb-2010-11-3-r25
+- Lun ATL, Chen Y, Smyth GK (2016). It's DE-licious: a recipe for differential
+  expression analyses of RNA-seq experiments using quasi-likelihood methods in edgeR.
+  https://doi.org/10.1007/978-1-4939-3578-9_19
+- Phipson B, Lee S, Majewski IJ, Alexander WS, Smyth GK (2016). Robust hyperparameter
+  estimation protects against hypervariable genes and improves power to detect
+  differential expression. https://doi.org/10.1214/16-AOAS920
 - Smyth GK (2004). Linear models and empirical Bayes methods for assessing
   differential expression in microarray experiments.
   https://doi.org/10.2202/1544-6115.1027
@@ -39,9 +54,9 @@ synthetic and state the R and package versions they used.
 The NF-YA benchmark uses public mouse ChIP-seq from GEO
 [GSE25532](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25532), as
 prepared by Aaron Lun in chipseqDBData 1.28.0 (CC BY 4.0 package terms). The
-BAM files and per-window derived data are not redistributed. Only input hashes
-(`reference/nfya/sha256.txt`) and summary metrics (`reports/nfya/`) are
-committed. Credit the data producers and the chipseqDBData author when using
+BAM files are not redistributed. The repository has input hashes
+(`reference/nfya/sha256.txt`), summary metrics (`reports/nfya/`) and, for the current
+method, counts and results of chromosome 19 windows (`reference/quasi/nfya*`). Credit the data producers and the chipseqDBData author when using
 these results. No patient data or private paths are committed.
 
 The distribution scripts and their tests are adapted from PyRverse/saturna

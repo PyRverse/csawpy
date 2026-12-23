@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+**Changed defaults. Results of `test_windows`, `analyze` and `tmm_factors` differ from
+0.1.0rc2 unless the old options are named.**
+
+- `test_windows` and `analyze` use edgeR's current quasi-likelihood method with robust
+  moderation, as the csaw guide does. Before, they used edgeR's older method. P-values
+  and calls can change a lot. Fold changes are now shrunk, and the table has a `logCPM`
+  column. `deviance`, `df_residual` and `ql_dispersion` hold edgeR's values adjusted for
+  small counts. `method="legacy"` gives the earlier numbers unchanged.
+- `tmm_factors` no longer weights the log ratios, as csaw's `normFactors`.
+  `weighted=True` gives the earlier factors.
+- Region tables have more columns between and after the earlier ones. Select columns by
+  name.
+
+New:
+
+- Joint tests of several coefficients or contrasts, `coef` as a short form for a
+  coefficient, and offset matrices.
+- `estimate_dispersion_trend`: common and trended dispersion as edgeR's `estimateDisp`.
+- `filter_windows_global`: csaw's background filter. `filter_windows` is unchanged.
+- `norm_offsets`: csaw's loess offsets.
+- `merge_windows` can limit the width of regions with `max_width`, and is much faster
+  with many windows.
+- `combine_tests` reports up and down windows, direction and a representative window.
+  `best_tests` reports the best window of each region. `merge_results` does both, and
+  `BindingResult` has a `best` table.
+- A `UserWarning` for two or fewer residual degrees of freedom, such as 2 against 2
+  samples, where a pilot often gave false calls.
+- [Comparison with R](reference/quasi/README.md) on simulated data and NF-YA. Two of 196
+  checks missed their limits, by less than edgeR's own change when samples are
+  reordered.
+
 - **Labelled inputs are matched by name.** Design rows, library sizes, normalization
   factors, contrasts and per-window dispersions given as pandas objects are put in
   the order they belong in. Before, they were used by position, so a different order

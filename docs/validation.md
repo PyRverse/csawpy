@@ -1,5 +1,22 @@
 # Validation and limits
 
+## Current workflow
+
+The background filter, TMM factors, loess offsets, current QL test and region tables are
+compared with csaw 1.46.0, edgeR 4.10.7, limma 3.68.4 and metapod 1.20.0 in
+[reference/quasi](../reference/quasi/README.md). That page has the data, the limits set
+beforehand, the results and the two missed checks. `python -m pytest tests/test_quasi.py`
+repeats the comparison.
+
+In a trial outside the repository, 99,454 simulated windows in 8 samples gave p-values
+within 1.1e-9 relative of edgeR's, for two groups and with a covariate.
+
+## Legacy method
+
+The rest of this page is about `method="legacy"` and weighted TMM factors, the only
+method up to version 0.1.0rc2. The scripts name these options, and their numbers have not
+changed.
+
 `reference/generate.R` generates real reference outputs from csaw 1.46.0,
 edgeR 4.10.7, and limma 3.68.4 under R 4.6.1. The checked-in fixtures cover
 100-window two-group, covariate, sparse/zero, and estimated-dispersion cases.
@@ -71,7 +88,7 @@ Chromosome order follows first appearance. Restore IDs to input order and
 align combined tests by region ID because Python emits those rows in first
 appearance order. All eight counts, region IDs and bounds must match exactly.
 Compare Simes probabilities and BH at absolute tolerance 1e-14, including
-two calls at adjusted p < 0.05. Maximum-width splitting remains unsupported.
+two calls at adjusted p < 0.05.
 
 `Rscript --vanilla reference/boundary/random.R` writes 150 seeded cases with
 1 to 14 windows on up to four chromosomes in unsorted order, tolerances from

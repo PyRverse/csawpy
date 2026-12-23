@@ -16,8 +16,9 @@ project's own rules. No independent statistician has reviewed them.
 
 Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
 **No comparison with 3.24 is in the repository yet.** Bioconductor 3.24 was
-released on 2026-11-26. New statistical engines and file readers will be compared
-with it, and the 3.23 results stay as a second check. limma 4.0.1 changed its
+released on 2026-11-26. The current QL method follows edgeR 4.10.7 and limma 3.68.4 from
+3.23, and still has to be compared with 3.24. New file readers will be compared with it
+too, and the 3.23 results stay as a second check. limma 4.0.1 changed its
 robust moderation, so the two releases can give different robust results.
 
 ## Three separate judgements
@@ -60,9 +61,12 @@ another.
 | [NF-YA chromosome 19, after the fix](../reports/nfya-17/summary.md) | Pass | Pass, but neither language makes a call | Not in the repository |
 | [Correlated-window simulation](../reference/simulation/README.md) | Not a separate check | Pass | Not in the repository |
 | [Windows with an empty group](../reference/determinant/README.md) | Not a separate check | **Fail**: 103 of 30,000 values, with no changed call | Not in the repository |
+| [Current workflow, 17 simulated data sets](../reference/quasi/README.md) | Pass | **Fail**: 2 of 184 checks, with no changed call | 9.3e-6 for p-values and 0.999 for the dispersion in the two failed cases, both larger than the Python differences |
+| [Current workflow, NF-YA chromosome 19](../reference/quasi/README.md) | Pass | Pass, starting from R's counts | Not in the repository |
 
-These comparisons predate this page and were judged by the limits in
+The first five comparisons use the legacy method. They predate this page and were judged by the limits in
 [validation.md](validation.md) and the [NF-YA protocol](nfya-protocol.md).
+Limits for the current workflow are in [its own page](../reference/quasi/README.md).
 They ran on Linux x86-64. The R results for the synthetic fixtures were made on
 Windows.
 
@@ -75,8 +79,10 @@ a missing feature. Different defaults are listed in
 | Name | csawpy | R |
 | --- | --- | --- |
 | Partial windows | Leaves out windows that pass a chromosome end | `windowCounts` keeps them, cut short |
-| Empty groups | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
-| Dispersion rows | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
+| Empty groups, legacy method | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
+| Dispersion rows, legacy method | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
+| Abundances | Rounded to twelve decimals in the current method, so that windows with equal counts tie on every machine | Not rounded. Ties can depend on the order of the samples |
+| Few replicates | A warning for two or fewer residual degrees of freedom | No warning |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
 | Missing values | Missing region IDs or p-values raise an error | `combineTests` drops or ignores them |
 | Sample names | Labelled inputs are matched by name, or raise an error | edgeR uses the design and library sizes by position |
