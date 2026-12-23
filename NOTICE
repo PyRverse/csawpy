@@ -19,7 +19,8 @@ Adapted algorithms and inspected reference source:
   Gordon Smyth, and the edgeR authors/contributors. GPL (>= 2).
   TMM normalization, Cox-Reid common dispersion, and legacy QL inference;
   estimateDisp without tagwise dispersions, negative-binomial fits, aveLogCPM, and the
-  current glmQLFit and glmQLFTest with the constants of src/ql_weights.c;
+  current glmQLFit and glmQLFTest with the constants of src/ql_weights.c; one constant of
+  the deviance as corrected in edgeR 5.0.1;
   reference revision 27ba7b39d819e68df2ecdea9f32a4b6039b2a0b5.
 - limma: Gordon Smyth and the limma authors/contributors. GPL (>= 2).
   Nonrobust fitFDist/squeezeVar moment-based dispersion moderation;

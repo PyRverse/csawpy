@@ -1,8 +1,8 @@
 # Supported surface
 
-This page describes the version in the repository. Release 0.1.0rc2 has only prepared
-fragments and windows, weighted TMM, the legacy QL test and Simes/BH region tests. Its
-evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
+This page describes version 0.2.0rc1, with its [evidence](release-0.2.0rc1.md). Version
+[0.1.0rc2](release-0.1.0rc2.md) has only prepared fragments and windows, weighted TMM, the
+legacy QL test and Simes/BH region tests. See also
 [Coming from R](coming-from-r.md) for each csaw function and
 [How results are judged against R](acceptance.md).
 
@@ -19,16 +19,24 @@ evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
 | Background filter | csaw filterWindowsGlobal, with bins or with the windows themselves; [compared for 50 cases](../reference/filter/README.md) from BAM files |
 | Other filter | `filter_windows`, a simple CPM/sample-count rule that is not from csaw |
 | Design | Full-rank numeric design with positive residual df; one or more contrasts or coefficients tested together |
-| Current QL test (default) | edgeR 4.10.7 glmQLFit and glmQLFTest with robust and trended moderation, factors or offsets, shrunken fold changes |
+| Current QL test (default) | edgeR 4.10.7 glmQLFit and glmQLFTest with robust and trended moderation, factors or offsets, fold changes shrunk with a prior count of 0.125. One constant is that of edgeR 5.0.1, unless `edger4_deviance=True` |
 | Dispersion for the current test | Common dispersion of the most abundant windows, or supplied scalar/vector up to 4 |
 | Trended dispersion | `estimate_dispersion_trend`, as estimateDisp; not used by the test unless passed to it |
-| Legacy QL test | `method="legacy"`: nonrobust, untrended, one contrast, no shrinkage; Poisson bound; supplied dispersion or unweighted common Cox–Reid estimate |
+| Legacy QL test | `method="legacy"`: nonrobust, untrended, one contrast, no shrinkage; Poisson bound; supplied dispersion or unweighted common Cox–Reid estimate. Slow: 1,000 windows took 8 to 17 seconds with an estimated dispersion |
 | Region merging | Adjacent gaps in chromosome, start and end order, optional maximum width; no strand |
 | Region tests | Unweighted Simes then BH, up and down counts, direction, representative and best window |
 | Few replicates | A warning for two or fewer residual degrees of freedom |
 | Tagwise dispersion, observation weights, minimum fold change tests | Not available |
 | Plots | `plot_ma` for fold changes against abundance, `plot_region` for counts around a region; need matplotlib, the optional extra `plot` |
 | Annotation | Not available |
+
+Three rules for correct use:
+
+- Merge **all tested windows** by location. Merging only significant windows is invalid.
+- Library sizes are numbers of mapped fragments. Counts in overlapping windows do not sum to
+  a library size.
+- Counts have windows in rows and samples in columns. Coordinates are zero-based and
+  half-open, as in BED files.
 
 Invalid counts, rank-deficient designs, incompatible dimensions, nonpositive
 library sizes, and invalid p-values raise errors. A negative-binomial
@@ -103,6 +111,22 @@ windows. In 2 of 12 further random designs, p-values above 1e-10 differed from e
 to 1.4e-5 and 6.2e-5 relative, with no changed call. In one of them edgeR itself moved as
 much when samples were reordered. In the other edgeR was stable and csawpy was not. These
 trials are not archived.
+
+### Large counts with hardly any variation
+
+For dispersions below 1e-4, edgeR computes the deviance with a short series, and so does
+csawpy. The series is only good while the dispersion times the count is far below one.
+**Beyond that, p-values can be badly wrong**, in both. In simulated data with a dispersion of
+5e-5, about a third of the p-values were wrong by more than 1 percent at average counts of
+3,000, and most at 30,000, where up to 7 of about 105 calls also changed. With average counts
+of 300, 1 p-value of 2,000 was. [The study](../reference/deviance/README.md) has the
+numbers.
+
+This needs samples that vary hardly more than chance, such as repeated runs of one library,
+and windows or regions with thousands of reads. Look at the column `dispersion` of the
+results. The real data sets tested here have dispersions of 0.04 or more and are not affected.
+
+edgeR 4.10.7 also had a wrong constant in this series. csawpy uses the corrected one.
 
 ### Fits that edgeR does not finish
 

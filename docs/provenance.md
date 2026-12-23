@@ -10,6 +10,7 @@ an "or later" grant, and the edgeR and limma terms, GPL (>= 2), permit version 3
 | [csaw](https://github.com/bioc/csaw/tree/ce50500871243747fae230c752dc2d4fec5093ee) | 1.46.0; mergeWindows, mergeResults, combineTests, getBestTest, normFactors, normOffsets, scaledAverage, filterWindowsGlobal; readParam, windowCounts, regionCounts, getPESizes and their internal functions for read extraction, pairing, resizing and counting (single_reads.cpp, pair_reads.cpp, intersector.cpp, get_rle_counts.cpp) |
 | [metapod](https://bioconductor.org/packages/metapod/) | 1.20.0, GPL-3; groupedSimes, groupedHolmMin, countGroupedDirection, summarizeGroupedDirection |
 | [edgeR](https://github.com/bioc/edgeR/tree/27ba7b39d819e68df2ecdea9f32a4b6039b2a0b5) | 4.10.7; calcNormFactors, dispCoxReid, estimateDisp, aveLogCPM, addPriorCount, mglmOneGroup, mglmLevenberg, glmQLFit, glmQLFTest, src/ql_weights.c |
+| edgeR | 5.0.1; one constant of the deviance in src/compute_nbdev.c, 2/3, which 4.10.7 divides as whole numbers |
 | [limma](https://bioconductor.org/packages/limma/) | 3.68.4; fitFDist and squeezeVar in legacy untrended mode, fitFDistUnequalDF1, loessFit, weightedLowess, chooseLowessSpan |
 | [locfit](https://cran.r-project.org/package=locfit) | 1.5-9.12, GPL (>= 2); local constant fits |
 | R stats | 4.6.1, GPL (>= 2); optimize, spline and lowess |
@@ -85,7 +86,7 @@ The settings of the H3K9ac analysis follow the csaw book by Aaron Lun. The NF-YA
 uses the book's files, mapping quality and fragment length, but windows of 150 bases, not
 10, and leaves marked duplicates out.
 `reference/genome/cause.R` reads limma's function from an installed limma 4. No code of
-edgeR 5 or limma 4 is in the repository.
+edgeR 5 or limma 4 is in the repository, except for the constant named above.
 
 The distribution scripts and their tests are adapted from PyRverse/saturna
 (GPL-3.0-or-later), as noted in each file.

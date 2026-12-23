@@ -4,7 +4,7 @@ This page compares csawpy with csaw 1.46.0 (Bioconductor 3.23). BAM counting was
 compared with 1.48.0 (Bioconductor 3.24). csawpy is an independent port. It covers a part
 of csaw.
 
-This page describes the version in the repository. Release 0.1.0rc2 lacks most of it.
+This page describes version 0.2.0rc1. Version 0.1.0rc2 lacks most of it.
 
 - **supported**: same calculation and same defaults, within tested limits.
 - **different**: does the same job, but the defaults give other results.
@@ -86,17 +86,23 @@ compares each window with the background in large bins.
 | `calcNormFactors`, `normLibSizes` | `tmm_factors` | different | TMM only. edgeR's default is `weighted=True` here |
 | `dispCoxReid` | `estimate_dispersion` | partial | No weights or offset matrix |
 | `estimateDisp` | `estimate_dispersion_trend` | partial | No tagwise dispersions, weights or offsets |
-| `glmQLFit`, `glmQLFTest` | `test_windows` | partial | `robust=TRUE` is the default, as in the csaw guide. No weights. `method="legacy"` has only `abundance.trend=FALSE`, `robust=FALSE`, `prior.count=0` |
+| `glmQLFit`, `glmQLFTest` | `test_windows` | partial | `robust=TRUE` is the default, as in the csaw guide. No weights. `edger4_deviance=True` gives the deviance of 4.10.7, see below. `method="legacy"` has only `abundance.trend=FALSE`, `robust=FALSE`, `prior.count=0` |
 | `glmFit`, `glmLRT`, `glmTreat` | none | missing | |
 
 ## Main differences
 
 **Test method.** `test_windows` runs `estimateDisp`, `glmQLFit(y, design, robust=TRUE)`
 and `glmQLFTest`, as the csaw book does. On NF-YA chromosome 19 it calls the same 158 of
-716 windows as edgeR. Release 0.1.0rc2 used edgeR's older method, which is still there as
+716 windows as edgeR. Version 0.1.0rc2 used edgeR's older method, which is still there as
 `method="legacy"`. The two can differ a lot. In a trial on 2,111 NF-YA windows, edgeR
 called 317 windows with its current method and `robust=TRUE`, and none with the older one. The trial is not
 archived in the repository, and nobody knows which calls are correct.
+
+**A corrected constant.** edgeR 4.10.7 has a mistake in the deviance for dispersions below
+1e-4, which edgeR 5.0.1 corrected. csawpy uses the right value. Results change only if
+samples vary hardly more than chance and windows have hundreds of reads or more.
+`edger4_deviance=True` in `test_windows`, `analyze` and `estimate_dispersion_trend` gives the
+numbers of edgeR 4.10.7. [Details](../reference/deviance/README.md).
 
 **Background bins.** csaw counts each read in one bin only, but counts a fragment in
 every window it touches. `filter_windows_global(data, bins)` knows this from the results
@@ -121,8 +127,8 @@ the test therefore gives p-values up to 2 percent away from
 it as it is, but the other functions take its parts:
 `result.counts`, `result.windows` and `result.library_sizes`, which csaw calls
 `totals`. You can also pass your own fragments as DataFrames with `chrom`, `start` and
-`end` to `count_windows`. Library sizes must then be given. Reading BAM files is newer
-than 0.1.0rc2.
+`end` to `count_windows`. Library sizes must then be given. Reading BAM files needs
+0.2.0rc1.
 
 | R | Python |
 | --- | --- |
@@ -154,7 +160,7 @@ every system. Compare results by coordinates and not by row number.
 **Coordinates.** csawpy uses zero-based, half-open intervals. The R range 901-1000
 is `start=900, end=1000`.
 
-**Sample names.** This is newer than 0.1.0rc2, which uses every input by position.
+**Sample names.** This needs 0.2.0rc1. Version 0.1.0rc2 uses every input by position.
 Counts, design, library sizes and factors are matched by name when
 they carry labels:
 
@@ -175,7 +181,7 @@ they carry labels:
 
 **Chromosome names.** `count_windows` raises an error if a sample has fragments but
 shares no chromosome name with the windows, such as `1` against `chr1`. Names that
-match only in part are not reported. This check is also newer than 0.1.0rc2.
+match only in part are not reported. This check also needs 0.2.0rc1.
 `window_counts` and `region_counts` raise the same kind of error, and warn if the files
 list different chromosomes. If a chromosome used has another length in one of the files,
 they raise an error. csaw warns and uses the shorter length. Regions whose chromosomes
