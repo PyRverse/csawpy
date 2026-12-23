@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **BAM files can be read.** `window_counts` counts reads or fragments in sliding windows
+  or bins, `region_counts` counts them in given intervals, and `get_pe_sizes` returns
+  fragment lengths and pairing numbers. `ReadParam` has csaw's read filters. Single-end
+  and paired-end files work, sorted by coordinate and indexed. No other program or package
+  is needed. Counts equal csaw [1.46.0](reports/bam/2026-12-23.md) and
+  [1.48.0](reports/bam/2026-12-23-csaw-1.48.0.md) in every comparison.
+  Damaged, incomplete, unsorted or wrongly indexed files raise `BamError`.
+- `sliding_windows`, `count_windows` and `merge_windows` are faster for many windows. Their
+  results are unchanged.
 - **Labelled inputs are matched by name.** Design rows, library sizes, normalization
   factors, contrasts and per-window dispersions given as pandas objects are put in
   the order they belong in. Before, they were used by position, so a different order

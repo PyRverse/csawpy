@@ -15,7 +15,7 @@ project's own rules. No independent statistician has reviewed them.
 | Rsamtools | 2.28.0 | 2.30.1 |
 
 Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
-**No comparison with 3.24 is in the repository yet.** Bioconductor 3.24 was
+**Only reading BAM files has also been compared with 3.24.** Bioconductor 3.24 was
 released on 2026-11-26. New statistical engines and file readers will be compared
 with it, and the 3.23 results stay as a second check. limma 4.0.1 changed its
 robust moderation, so the two releases can give different robust results.
@@ -59,12 +59,16 @@ another.
 | [NF-YA chromosome 19, first report](../reports/nfya/summary.md) | Pass | **Fail**: 19 deviances and 1 adjusted p-value | Not in the repository |
 | [NF-YA chromosome 19, after the fix](../reports/nfya-17/summary.md) | Pass | Pass, but neither language makes a call | Not in the repository |
 | [Correlated-window simulation](../reference/simulation/README.md) | Not a separate check | Pass | Not in the repository |
+| [Synthetic BAM files](../reference/bam/README.md), 3.23 and 3.24 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Large BAM files](../reports/bam/2026-12-23.md), 3.23 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
+| [Large BAM files](../reports/bam/2026-12-23-csaw-1.48.0.md), 3.24 | Pass, all counts equal | Not a test of calls | Not needed, there is no rounding |
 | [Windows with an empty group](../reference/determinant/README.md) | Not a separate check | **Fail**: 103 of 30,000 values, with no changed call | Not in the repository |
 
-These comparisons predate this page and were judged by the limits in
+The BAM comparisons were judged by the [limits](../reference/bam/README.md) set for
+them. The other comparisons predate this page and were judged by the limits in
 [validation.md](validation.md) and the [NF-YA protocol](nfya-protocol.md).
-They ran on Linux x86-64. The R results for the synthetic fixtures were made on
-Windows.
+All ran on Linux x86-64. The R results for the first row, the fixtures with prepared
+counts, were made on Windows. Those for the BAM files were made on Linux.
 
 ## Deliberate differences from R
 
@@ -74,10 +78,16 @@ a missing feature. Different defaults are listed in
 
 | Name | csawpy | R |
 | --- | --- | --- |
-| Partial windows | Leaves out windows that pass a chromosome end | `windowCounts` keeps them, cut short |
+| Partial windows | Leaves out windows that pass a chromosome end. `window_counts(partial=True)` keeps them as csaw does | `windowCounts` keeps them, cut short |
 | Empty groups | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
 | Dispersion rows | Uses every window with enough counts | `dispCoxReid` does the same below 20,000 windows. From there it uses an evenly spaced subset of 10,000 to 14,999 by default |
 | Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
+| Order of BAM counts | Chromosomes in the order of the first file's header | Sorted by name, depending on the locale |
+| Fragment lengths | Sorted | In the order in which pairs were found |
+| Damaged BAM files | An error, also for a missing end-of-file marker | May return partial counts with a message from htslib |
+| Chromosome lengths | An error if BAM files disagree on a chromosome used | A warning, and the shorter length is used |
+| Names in `restrict` | An error if a BAM file does not have one | Ignored |
+| Unpaired data | An error if `pe` asks for pairs and there are none | Zero counts |
 | Missing values | Missing region IDs or p-values raise an error | `combineTests` drops or ignores them |
 | Sample names | Labelled inputs are matched by name, or raise an error | edgeR uses the design and library sizes by position |
-| Chromosome names | An error if a sample shares no name with the windows | `regionCounts` returns zeros |
+| Chromosome names | An error if a sample shares no name with the windows, regions or blacklist | `regionCounts` returns zeros |

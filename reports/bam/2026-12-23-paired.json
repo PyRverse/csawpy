@@ -1,0 +1,348 @@
+{
+  "versions": {
+    "python": "3.11.18",
+    "platform": "Linux x86_64",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "csaw": "1.46.0"
+  },
+  "sha256": {
+    "pe-raw.bam": "3b5af18a50016916090aaa71af75177aee0374ef0f47a4b2b167feba98f5069e",
+    "pe-raw.bam.bai": "4675b1a48dc06da993ae31f15a1142763f8d59b4de4c86faefbf569dabbf881e",
+    "pe-dup.bam": "f4484bae2d2d0c8197134f5254a087ba9b11d5ef00169d1a63d8100b6381d1ba",
+    "pe-dup.bam.bai": "1027ec638e87a9b79c0c561bfa113b1be1e690348a046ed16668a21db78f6f04",
+    "ENCFF763VOJ, first 4,000,000,000 bytes": "4749f67018dae067b7d7d20174e0cc1156a200060afffcc3b89633fd094ff472",
+    "hg-blacklist.bed": "5d214c58c07f33a4fa1d6bcfe61ff00c666510e8fee5520fc1015c5d3ef16f3b"
+  },
+  "calls": {
+    "flagged_windows": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 150,
+      "spacing": 50
+    },
+    "flagged_windows_no_filters": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "call": "windows",
+      "width": 150,
+      "spacing": 50
+    },
+    "flagged_windows_shifted": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "minq": 30,
+      "dedup": true,
+      "max_frag": 1000,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 10,
+      "spacing": 50,
+      "shift": 5
+    },
+    "flagged_windows_resized": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 100,
+      "spacing": 100,
+      "ext": 100,
+      "final_ext": 200
+    },
+    "flagged_regions": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "regions",
+      "regions": "hg-regions.bed",
+      "ext": 100
+    },
+    "flagged_sizes": {
+      "files": [
+        "dup"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "sizes"
+    },
+    "flagged_first_reads": {
+      "files": [
+        "dup"
+      ],
+      "pe": "first",
+      "minq": 20,
+      "dedup": true,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 150,
+      "spacing": 50,
+      "ext": 200
+    },
+    "paired_windows": {
+      "files": [
+        "raw"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 150,
+      "spacing": 50
+    },
+    "paired_bins": {
+      "files": [
+        "raw"
+      ],
+      "pe": "both",
+      "minq": 20,
+      "dedup": true,
+      "max_frag": 400,
+      "discard": "hg-blacklist.bed",
+      "call": "windows",
+      "width": 10000,
+      "bin": true
+    },
+    "paired_sizes": {
+      "files": [
+        "raw"
+      ],
+      "pe": "both",
+      "call": "sizes"
+    }
+  },
+  "cases": {
+    "flagged_windows": {
+      "cpu_seconds": 57.9,
+      "elapsed_seconds": 122.2,
+      "peak_mb": 228,
+      "rows": 154101,
+      "fragments": [
+        4965170
+      ],
+      "sum_of_counts": 1884088,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 154101,
+        "cpu_seconds": 42.3,
+        "elapsed_seconds": 48.1,
+        "peak_mb": 970
+      }
+    },
+    "flagged_windows_no_filters": {
+      "cpu_seconds": 62.4,
+      "elapsed_seconds": 75.8,
+      "peak_mb": 232,
+      "rows": 234518,
+      "fragments": [
+        5563805
+      ],
+      "sum_of_counts": 3771767,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 234518,
+        "cpu_seconds": 44.5,
+        "elapsed_seconds": 53.7,
+        "peak_mb": 1031
+      }
+    },
+    "flagged_windows_shifted": {
+      "cpu_seconds": 58.0,
+      "elapsed_seconds": 79.3,
+      "peak_mb": 258,
+      "rows": 13087,
+      "fragments": [
+        4867787
+      ],
+      "sum_of_counts": 248255,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 13087,
+        "cpu_seconds": 41.4,
+        "elapsed_seconds": 49.6,
+        "peak_mb": 1075
+      }
+    },
+    "flagged_windows_resized": {
+      "cpu_seconds": 56.9,
+      "elapsed_seconds": 74.1,
+      "peak_mb": 191,
+      "rows": 33541,
+      "fragments": [
+        4965170
+      ],
+      "sum_of_counts": 448973,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 33541,
+        "cpu_seconds": 40.1,
+        "elapsed_seconds": 44.9,
+        "peak_mb": 936
+      }
+    },
+    "flagged_regions": {
+      "cpu_seconds": 58.0,
+      "elapsed_seconds": 78.3,
+      "peak_mb": 176,
+      "rows": 40000,
+      "fragments": [
+        4965170
+      ],
+      "sum_of_counts": 5474704,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 40000,
+        "cpu_seconds": 38.4,
+        "elapsed_seconds": 42.6,
+        "peak_mb": 991
+      }
+    },
+    "flagged_sizes": {
+      "cpu_seconds": 57.2,
+      "elapsed_seconds": 82.7,
+      "peak_mb": 251,
+      "rows": 4966961,
+      "fragments": [
+        4966961
+      ],
+      "equal": {
+        "sizes": true,
+        "diagnostics": true
+      },
+      "R": {
+        "rows": 4966961,
+        "cpu_seconds": 32.3,
+        "elapsed_seconds": 62.1,
+        "peak_mb": 929
+      }
+    },
+    "flagged_first_reads": {
+      "cpu_seconds": 42.7,
+      "elapsed_seconds": 56.2,
+      "peak_mb": 219,
+      "rows": 148510,
+      "fragments": [
+        4987351
+      ],
+      "sum_of_counts": 1823559,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 148510,
+        "cpu_seconds": 38.9,
+        "elapsed_seconds": 52.8,
+        "peak_mb": 1053
+      }
+    },
+    "paired_windows": {
+      "cpu_seconds": 218.3,
+      "elapsed_seconds": 498.5,
+      "peak_mb": 242,
+      "rows": 400448,
+      "fragments": [
+        19764041
+      ],
+      "sum_of_counts": 5072130,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 400448,
+        "cpu_seconds": 121.6,
+        "elapsed_seconds": 152,
+        "peak_mb": 1062
+      }
+    },
+    "paired_bins": {
+      "cpu_seconds": 205.9,
+      "elapsed_seconds": 275.3,
+      "peak_mb": 168,
+      "rows": 208846,
+      "fragments": [
+        19764041
+      ],
+      "sum_of_counts": 19764041,
+      "equal": {
+        "coordinates": true,
+        "counts": true,
+        "library_sizes_and_lengths": true
+      },
+      "R": {
+        "rows": 208846,
+        "cpu_seconds": 118.8,
+        "elapsed_seconds": 203.6,
+        "peak_mb": 906
+      }
+    },
+    "paired_sizes": {
+      "cpu_seconds": 170.9,
+      "elapsed_seconds": 173.1,
+      "peak_mb": 662,
+      "rows": 21516697,
+      "fragments": [
+        21516697
+      ],
+      "equal": {
+        "sizes": true,
+        "diagnostics": true
+      },
+      "R": {
+        "rows": 21516697,
+        "cpu_seconds": 118.9,
+        "elapsed_seconds": 314,
+        "peak_mb": 1364
+      }
+    }
+  }
+}
