@@ -80,6 +80,14 @@ def test_region_shows_counts_per_million(data):
         size = data.library_sizes[name] * factors[name]
         np.testing.assert_allclose(y, data.counts[name][shown] / size * 1e6)
         assert ax.get_xlim() == (700, 1800)
+        shaded = ax.patches[0].get_extents().transformed(ax.transData.inverted())
+        assert (shaded.x0, shaded.x1) == pytest.approx((1000, 1500))
+        # The filled area reaches from zero to the line, on one scale for all samples.
+        area = ax.collections[0].get_paths()[0].get_extents()
+        assert (area.y0, area.y1) == pytest.approx((0, y.max()))
+        assert ax.get_ylim()[0] == 0
+    first, second = (ax.get_ylim() for ax in figure.axes)
+    assert first == second
 
 
 def test_lines_break_where_windows_are_missing(data):
@@ -91,6 +99,28 @@ def test_lines_break_where_windows_are_missing(data):
     assert np.isnan(x).sum() == np.isnan(y).sum() == 1
     assert x[np.flatnonzero(np.isnan(x)) - 1] == 1200
     assert x[np.flatnonzero(np.isnan(x)) + 1] == 1400
+
+
+@pytest.mark.parametrize("starts", [[1200], [1000, 1200, 1400, 1450]])
+def test_window_without_neighbours_is_drawn_over_its_width(data, starts):
+    windows = data.windows
+    keep = (windows.chrom == "chr2") & windows.start.isin(starts)
+    part = replace(data, windows=windows[keep], counts=data.counts[keep])
+    assert len(part.counts) == len(starts)
+    region = {"chrom": "chr2", "start": 1000, "end": 1500}
+    ax = cs.plot_region(part, region).axes[0]
+    x, y = ax.lines[0].get_data()
+    value = part.counts["a"].to_numpy() / data.library_sizes["a"] * 1e6
+    assert value[0] > 0
+    if starts == [1200]:
+        np.testing.assert_array_equal(x, [1200, 1300])
+        np.testing.assert_allclose(y, [value[0]] * 2)
+        assert ax.collections[0].get_paths()[0].get_extents().width == 100
+    else:
+        nan = np.nan
+        right = [1000, 1100, nan, 1200, 1300, nan, 1450, 1500]
+        np.testing.assert_array_equal(x, right)
+        np.testing.assert_allclose(y, value[[0, 0, 0, 1, 1, 1, 2, 3]] + 0 * x)
 
 
 def test_region_plot_refuses_other_input(data):

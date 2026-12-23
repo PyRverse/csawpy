@@ -77,6 +77,23 @@ def plot_ma(table: pd.DataFrame, *, fdr: float = 0.05, ax: Axes | None = None) -
     return ax
 
 
+def _outline(start, end, values, spacing):
+    """Return the points to draw, with a gap where windows are missing.
+
+    A window counts at its middle. One without neighbours would be a single point, which
+    no line shows, so it is drawn from its start to its end.
+    """
+    middle = (start + end) / 2
+    gap = np.concatenate(([True], np.diff(middle) > spacing, [True]))
+    alone = gap[:-1] & gap[1:]
+    x = np.repeat(middle, 1 + alone)
+    y = np.repeat(values, 1 + alone, axis=0)
+    first = np.arange(len(middle)) + np.cumsum(alone) - alone
+    x[first[alone]], x[first[alone] + 1] = start[alone], end[alone]
+    breaks = first[gap[:-1]][1:]
+    return np.insert(x, breaks, np.nan), np.insert(y, breaks, np.nan, axis=0)
+
+
 def plot_region(
     data: ReadCounts,
     region,
@@ -87,11 +104,12 @@ def plot_region(
     """Plot the counts of each sample in the windows around a region.
 
     ``data`` is the result of ``window_counts``. ``region`` is a row of a region table,
-    or any object with ``chrom``, ``start`` and ``end``. ``margin`` bases are shown on
-    both sides, and the region itself is shaded. Each line joins the middles of the
-    windows. Counts are per million reads, after correction by ``norm_factors`` if
-    given. Lines are broken where windows are missing. Count with ``filter=0`` to see
-    all of them.
+    such as ``regions.loc[3]``, or a dict with ``chrom``, ``start`` and ``end``.
+    ``margin`` bases are shown on both sides, and the region itself is shaded. Each line
+    joins the middles of the windows. Counts are per million reads, after correction by
+    ``norm_factors`` if given. Lines are broken where windows are missing, and a window
+    without neighbours is a bar as wide as the window. Count with ``filter=0`` to see all
+    windows.
     """
     if not isinstance(data, ReadCounts):
         raise TypeError("data must be a result of window_counts")
@@ -107,11 +125,9 @@ def plot_region(
     shown &= windows["start"] < end + margin
     if not shown.any():
         raise ValueError(f"data has no windows near {chrom}:{start}-{end}")
-    middle = (windows["start"] + windows["end"])[shown].to_numpy() / 2
     values = data.counts[shown].to_numpy() / sizes * 1e6
-    gaps = np.flatnonzero(np.diff(middle) > data.settings["spacing"]) + 1
-    middle = np.insert(middle, gaps, np.nan)
-    values = np.insert(values, gaps, np.nan, axis=0)
+    limits = (windows[name][shown].to_numpy(dtype=float) for name in ("start", "end"))
+    x, values = _outline(*limits, values, data.settings["spacing"])
 
     plt = _pyplot()
     figure, axes = plt.subplots(
@@ -125,8 +141,8 @@ def plot_region(
     )
     for ax, name, column in zip(axes[:, 0], data.counts.columns, values.T, strict=True):
         ax.axvspan(start, end, color="#E8E8E8", linewidth=0)
-        ax.fill_between(middle, column, color=_BLUE, alpha=0.25, linewidth=0)
-        ax.plot(middle, column, color=_BLUE, linewidth=1.5)
+        ax.fill_between(x, column, color=_BLUE, alpha=0.25, linewidth=0)
+        ax.plot(x, column, color=_BLUE, linewidth=1.5)
         ax.set_title(name, loc="left", fontsize="medium", pad=3)
         ax.locator_params(axis="y", nbins=3)
         _bare(ax)
