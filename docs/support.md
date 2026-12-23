@@ -60,7 +60,7 @@ These are not part of 0.1.0rc2 and are not claimed to match csaw or edgeR:
 Files must be sorted by coordinate and indexed. Chromosomes are read one after the
 other, and only the reads still waiting for their mate are kept, so memory does not grow
 with the number of reads. It grows with the number of windows, and with reads whose
-mate never appears.
+mate never appears. `get_pe_sizes` returns one length for each pair.
 
 Reading stops with an error in these cases, where csaw may return partial counts:
 
