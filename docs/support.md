@@ -2,11 +2,16 @@
 
 Release 0.1.0rc2 covers prepared fragments and windows, weighted TMM, legacy
 nonrobust untrended edgeR QL tests and unweighted Simes/BH region tests. The
-evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md).
+evidence is reviewed in [release-0.1.0rc2.md](release-0.1.0rc2.md). See also
+[Coming from R](coming-from-r.md) for each csaw function and
+[How results are judged against R](acceptance.md). Label matching and the chromosome
+name check are newer than this release.
 
 | Operation | Status and boundary |
 | --- | --- |
 | Count fragment/window overlaps | Implemented, integer counts; BED half-open intervals; GenomicRanges reference checked |
+| Chromosome names | A sample with fragments but no chromosome name in common with the windows raises an error; an empty sample counts as zero |
+| Sample, coefficient and window labels | pandas labels are matched by name; different, duplicate or missing names raise an error; plain arrays are used by position |
 | Generate sliding windows | Implemented; complete windows only, no trailing short window (csaw windowCounts keeps truncated ones; R fixture checks the difference) |
 | TMM normalization | Weighted TMM, edgeR reference checked; estimate from background bins |
 | Abundance filtering | Simple CPM/sample-count rule; not csaw filterWindowsGlobal |

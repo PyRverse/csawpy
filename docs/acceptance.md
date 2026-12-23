@@ -1,0 +1,82 @@
+# How results are judged against R
+
+These rules say when a csawpy result counts as agreeing with R. They are the
+project's own rules. No independent statistician has reviewed them.
+
+## Reference versions
+
+| Package | Used so far (Bioconductor 3.23) | Target for new engines (Bioconductor 3.24) |
+| --- | --- | --- |
+| csaw | 1.46.0 | 1.48.0 |
+| edgeR | 4.10.7 | 5.0.1 |
+| limma | 3.68.4 | 4.0.1 |
+| metapod | 1.20.0 | 1.22.0 |
+| GenomicRanges | 1.64.0 | 1.66.0 |
+| Rsamtools | 2.28.0 | 2.30.1 |
+
+Every comparison in this repository was made with the 3.23 versions under R 4.6.1.
+**No comparison with 3.24 is in the repository yet.** Bioconductor 3.24 was
+released on 2026-11-26. New statistical engines and file readers will be compared
+with it, and the 3.23 results stay as a second check. limma 4.0.1 changed its
+robust moderation, so the two releases can give different robust results.
+
+## Three separate judgements
+
+Each data set gets three answers. A pass in one does not make up for a failure in
+another.
+
+1. **Same inputs.** Each calculation starts from the same numbers in both
+   languages, for example R's window p-values passed to the region test. The
+   results must agree tightly, and counts, region membership and region bounds
+   must be identical.
+2. **End to end.** Both languages start from the same data and run every step.
+   They must test the same windows and regions, give missing values in the same
+   places and make the same calls at the stated FDR, 0.05 unless the protocol says
+   otherwise. The report lists every call that differs and the closest margins.
+3. **Compared with R itself.** Reordering the samples should not matter, but it
+   changes R's results slightly. R is rerun with the samples in other orders, using
+   every distinct order if there are fewer than 20. The remaining Python
+   differences are reported next to R's own, with the number of windows and
+   regions affected by each. A difference no larger than R's own is explained, but
+   a missed limit is still reported as missed.
+
+## Rules for limits and failures
+
+- Data, settings and limits are written down before the comparison is run. They do
+  not change after the results are seen.
+- A failed comparison is reported as failed. A later fix gets a new report, and the
+  old one stays.
+- A comparison with no calls in either language says little about agreement on
+  calls, and the report must say so.
+- Matching R is not evidence of error control. If R's method gives false positives,
+  a faithful port gives them too. Error control needs its own study with known truth.
+
+## What has been judged so far
+
+| Evidence | Same inputs | End to end | Compared with R itself |
+| --- | --- | --- | --- |
+| [Synthetic fixtures](validation.md) | Pass | Pass, starting from prepared counts | Not in the repository |
+| [NF-YA chromosome 19, first report](../reports/nfya/summary.md) | Pass | **Fail**: 19 deviances and 1 adjusted p-value | Not in the repository |
+| [NF-YA chromosome 19, after the fix](../reports/nfya-17/summary.md) | Pass | Pass, but neither language makes a call | Not in the repository |
+| [Correlated-window simulation](../reference/simulation/README.md) | Not a separate check | Pass | Not in the repository |
+| [Windows with an empty group](../reference/determinant/README.md) | Not a separate check | **Fail**: 103 of 30,000 values, with no changed call | Not in the repository |
+
+These comparisons predate this page and were judged by the limits in
+[validation.md](validation.md) and the [NF-YA protocol](nfya-protocol.md).
+They all ran on Linux x86-64.
+
+## Deliberate differences from R
+
+A difference is deliberate only if it is on this list. Anything else is a defect or
+a missing feature. Different defaults are listed in
+[Coming from R](coming-from-r.md).
+
+| Name | csawpy | R |
+| --- | --- | --- |
+| Partial windows | Leaves out windows that pass a chromosome end | `windowCounts` keeps them, cut short |
+| Empty groups | Samples with fitted means near zero do not enter the Cox–Reid determinant | edgeR uses a floored determinant |
+| Dispersion rows | Uses every window with enough counts | `dispCoxReid` uses at most 10,000 by default |
+| Region order | Chromosomes in order of first appearance | `mergeWindows` uses the order of the sequence levels |
+| Missing values | Missing region IDs or p-values raise an error | `combineTests` drops or ignores them |
+| Sample names | Labelled inputs are matched by name, or raise an error | edgeR uses the design and library sizes by position |
+| Chromosome names | An error if a sample shares no name with the windows | `regionCounts` returns zeros |
