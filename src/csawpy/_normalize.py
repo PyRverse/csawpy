@@ -8,6 +8,7 @@ Aaron Lun and Gordon Smyth (GPL-3). TMM factors are in _statistics.
 import numpy as np
 import pandas as pd
 
+from ._counting import ReadCounts
 from ._edger import nb
 from ._edger.numerics import CubicSpline
 from ._edger.smooth import loess_fit
@@ -75,12 +76,51 @@ def _background_level(abundance, genome_rows, library_sizes, prior_count):
     return np.quantile(abundance, 1 - 0.5 / seen)
 
 
+def _parts(counts, background, given):
+    """Take the arguments of filter_windows_global from ReadCounts objects."""
+    if not isinstance(counts, ReadCounts) or not isinstance(
+        background, ReadCounts | None
+    ):
+        raise TypeError(
+            "counts and background must both be results of window_counts, or both tables"
+        )
+    extra = [name for name, value in given.items() if value is not None]
+    if extra:
+        raise TypeError(
+            f"{', '.join(extra)} cannot be given with results of window_counts, which "
+            "already hold these values"
+        )
+    shown = counts if background is None else background
+    parts = {
+        "library_sizes": counts.library_sizes,
+        "genome_rows": shown._genome_rows(),
+    }
+    if background is None:
+        return counts.counts, None, parts
+    totals = reorder(
+        background.library_sizes,
+        counts.library_sizes.index,
+        "background",
+        "counts",
+        "sample names",
+    )
+    if not totals.equals(counts.library_sizes):
+        raise ValueError(
+            "counts and background have different library sizes. Count both from the "
+            "same files with the same param."
+        )
+    for prefix, data in (("", counts), ("background_", background)):
+        parts[f"{prefix}width"] = data.windows["end"] - data.windows["start"]
+        parts[f"{prefix}fragment_length"] = data._fragment_length()
+    return counts.counts, background.counts, parts
+
+
 def filter_windows_global(
     counts,
-    background,
-    library_sizes,
+    background=None,
+    library_sizes=None,
     *,
-    genome_rows,
+    genome_rows=None,
     fragment_length=None,
     width=None,
     background_width=None,
@@ -90,17 +130,29 @@ def filter_windows_global(
 ):
     """Compare each window with the typical background, as csaw's filterWindowsGlobal.
 
-    ``background`` holds counts in large bins, such as 10,000 bases, for the same
-    samples. ``width`` and ``background_width`` are the widths of the windows and bins
-    in bases, each one number or one per row. A Series is matched by name to the rows of
-    a labelled count table. ``fragment_length`` is the length that reads were extended
-    to, or the average fragment length. It matters because a fragment is counted when
-    any part of it touches a window. ``background_fragment_length`` is the same for the
-    bins, and equals ``fragment_length`` unless given. Set it to 1 if each read was
-    counted in one bin only, as csaw's ``windowCounts(bin=TRUE)`` does.
-    ``genome_rows`` is the number of bins in the whole genome, including those left out
-    of ``background`` for low counts: the sum over chromosomes of length / spacing,
-    rounded up.
+    ``counts`` and ``background`` are results of ``window_counts`` for the same files
+    and read filters, the second one with ``bin=True`` and a large width such as 10,000.
+    Nothing else is needed then. Library sizes, widths, fragment lengths and the size
+    of the genome are taken from them, as csaw does.
+
+    Both can also be tables of counts for the same samples. Tables do not say how they
+    were made, so more arguments are needed:
+
+    - ``library_sizes`` are the totals of the whole libraries. Do not include
+      normalization factors.
+    - ``width`` and ``background_width`` are the widths of the windows and bins in
+      bases, each one number or one per row. A Series is matched by name to the rows of
+      a labelled count table.
+    - ``fragment_length`` is the length that reads were extended to, or the average
+      fragment length. It matters because a fragment is counted when any part of it
+      touches a window.
+    - ``background_fragment_length`` is the same for the bins, and equals
+      ``fragment_length`` unless given. **Set it to 1 if each read was counted in one
+      bin only**, as ``window_counts(bin=True)`` and csaw do. Forgetting this changes
+      the result without an error.
+    - ``genome_rows`` is the number of bins in the whole genome, including those left
+      out of ``background`` for low counts: the sum over chromosomes of length /
+      spacing, rounded up.
 
     With ``background=None``, the windows themselves show the background, and
     ``genome_rows`` is the number of windows in the genome at the spacing used. Widths
@@ -108,9 +160,27 @@ def filter_windows_global(
 
     Return a DataFrame with ``abundance``, the average log2 CPM of each window,
     ``background`` scaled to its width, and ``filter``, their difference. The guide
-    keeps windows with ``filter`` above ``np.log2(3)``. Library sizes must be the
-    totals of the whole libraries. Do not include normalization factors.
+    keeps windows with ``filter`` above ``np.log2(3)``.
     """
+    if isinstance(counts, ReadCounts) or isinstance(background, ReadCounts):
+        given = {
+            "library_sizes": library_sizes,
+            "genome_rows": genome_rows,
+            "fragment_length": fragment_length,
+            "width": width,
+            "background_width": background_width,
+            "background_fragment_length": background_fragment_length,
+        }
+        counts, background, parts = _parts(counts, background, given)
+        return filter_windows_global(
+            counts,
+            background,
+            prior_count=prior_count,
+            grid_points=grid_points,
+            **parts,
+        )
+    if library_sizes is None or genome_rows is None:
+        raise TypeError("tables of counts need library_sizes and genome_rows")
     y = _counts(counts)
     (library_sizes,) = match_samples(
         counts, by_column={"background": background}, library_sizes=library_sizes
