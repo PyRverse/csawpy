@@ -1,7 +1,6 @@
 # Release record for 0.2.0rc1
 
-**Not yet released.** This page describes the state prepared for release. Nothing has been
-tagged or uploaded. The reference is csaw 1.46.0 with edgeR 4.10.7 and limma 3.68.4
+**Release candidate of 2026-12-23.** The reference is csaw 1.46.0 with edgeR 4.10.7 and limma 3.68.4
 (Bioconductor 3.23) in R 4.6.1.
 
 ## What is new
@@ -80,7 +79,7 @@ The [support page](support.md#known-limitations) describes these and others.
 
 **No independent statistician has reviewed this version.**
 
-## Before a release
+## Checks before the tag
 
 - CI passes on the release commit: tests, Ruff and both archives in clean environments.
 - The tests pass with the built wheel on Windows and macOS.
