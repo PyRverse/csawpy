@@ -7,8 +7,7 @@ edgeR, and it needs no R. It counts reads from BAM files in windows, removes bac
 normalizes, tests each window and combines the windows into regions. The name is pronounced
 "seesaw pie".
 
-This is version **0.2.0rc1**, a release candidate that is not yet released. csawpy belongs
-to [PyRverse](https://github.com/PyRverse). It is an independent project, not made or
+This is version **0.2.0rc1**, a release candidate. csawpy belongs to [PyRverse](https://github.com/PyRverse). It is an independent project, not made or
 endorsed by the authors of csaw, and no independent statistician has reviewed it.
 
 ## What is missing
@@ -39,16 +38,16 @@ are left. A result that matches R is not proof that it is right.
 
 ## Install
 
-Python 3.11 or newer is required. Until 0.2.0rc1 is released, install it from GitHub:
+Python 3.11 or newer is required:
 
 ```sh
-python -m pip install "csawpy @ git+https://github.com/PyRverse/csawpy"
+python -m pip install "csawpy==0.2.0rc1"
 ```
 
-The version on PyPI, 0.1.0rc2, cannot read BAM files, uses edgeR's older test, and matches
+The older version, 0.1.0rc2, cannot read BAM files, uses edgeR's older test, and matches
 samples by position and not by name. The examples below need 0.2.0rc1.
 
-The two plots also need matplotlib, version 3.8 or newer.
+The two plots also need matplotlib, version 3.8 or newer. `"csawpy[plot]==0.2.0rc1"` installs it too.
 
 ## First example
 
